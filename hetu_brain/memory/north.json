@@ -17,6 +17,24 @@
       "value": "Codex, PyTorch, Python",
       "time": "2024-01-01T00:00:00",
       "access_count": 0
+    },
+    {
+      "key": "项目结构",
+      "value": "河图项目包含 zhouyi_nn/（神经网络）、hetu_brain/（大脑）、experiment_results/（实验数据）",
+      "time": "2026-06-18T23:07:25.190864",
+      "access_count": 0
+    },
+    {
+      "key": "代码风格",
+      "value": "使用 Python 3.8+, PyTorch 2.0+，中文注释，函数有文档字符串",
+      "time": "2026-06-18T23:07:25.191015",
+      "access_count": 0
+    },
+    {
+      "key": "用户需求",
+      "value": "用户希望大脑能指挥协调其他AI模型插件工作，实现真实自我进化",
+      "time": "2026-06-18T23:23:52.768719",
+      "access_count": 0
     }
   ],
   "yin": [],

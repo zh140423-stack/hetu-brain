@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head><meta charset="UTF-8"><title>动画八卦图</title>
+<style>
+* { margin:0; padding:0; }
+body { background:#1a1a2e; display:flex; justify-content:center; align-items:center; height:100vh; overflow:hidden; }
+canvas { border-radius:50%; box-shadow:0 0 60px rgba(255,255,255,0.1); }
+</style></head><body>
+<canvas id="c"></canvas>
+<script>
+const c = document.getElementById("c");
+const ctx = c.getContext("2d");
+const size = Math.min(window.innerWidth, window.innerHeight) * 0.8;
+c.width = c.height = size;
+const R = size / 2 - 10;
+const cx = size/2, cy = size/2;
+const TRIGRAMS = [
+  { name:"\u4e7e", lines:[1,1,1], attr:"\u5929" },
+  { name:"\u5151", lines:[1,1,0], attr:"\u6cfd" },
+  { name:"\u79bb", lines:[1,0,1], attr:"\u706b" },
+  { name:"\u9707", lines:[0,0,1], attr:"\u96f7" },
+  { name:"\u5dfd", lines:[1,0,0], attr:"\u98ce" },
+  { name:"\u574e", lines:[0,1,0], attr:"\u6c34" },
+  { name:"\u826e", lines:[0,0,1], attr:"\u5c71" },
+  { name:"\u5764", lines:[0,0,0], attr:"\u5730" },
+];
+let angle = 0;
+function drawTrigram(x,y,lines,s,trColor) {
+  const lw = s * 0.5; const gap = s * 0.22; const startY = y - gap;
+  ctx.strokeStyle = trColor; ctx.lineWidth = s * 0.06; ctx.lineCap = "round";
+  for (let i = 0; i < 3; i++) {
+    const ly = startY + i * gap;
+    if (lines[i] === 1) {
+      ctx.beginPath(); ctx.moveTo(x - lw/2, ly); ctx.lineTo(x + lw/2, ly); ctx.stroke();
+    } else {
+      const sw = lw * 0.35; const g2 = lw * 0.2;
+      ctx.beginPath(); ctx.moveTo(x - g2 - sw/2, ly); ctx.lineTo(x - g2 + sw/2, ly); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + g2 - sw/2, ly); ctx.lineTo(x + g2 + sw/2, ly); ctx.stroke();
+    }
+  }
+}
+function draw() {
+  ctx.clearRect(0,0,size,size);
+  const r = R * 0.38;
+  // 阳 (绿) - 右半
+  ctx.beginPath(); ctx.arc(cx,cy,r,-Math.PI/2,Math.PI/2); ctx.closePath();
+  ctx.fillStyle = "#22c55e"; ctx.fill();
+  // 阴 (红) - 左半
+  ctx.beginPath(); ctx.arc(cx,cy,r,Math.PI/2,Math.PI*1.5); ctx.closePath();
+  ctx.fillStyle = "#ef4444"; ctx.fill();
+  // S曲线
+  ctx.beginPath(); ctx.arc(cx,cy-r/2,r/2,Math.PI/2,Math.PI*1.5); ctx.fillStyle="#ef4444"; ctx.fill();
+  ctx.beginPath(); ctx.arc(cx,cy+r/2,r/2,Math.PI*1.5,Math.PI*2.5); ctx.fillStyle="#22c55e"; ctx.fill();
+  // 鱼眼
+  ctx.beginPath(); ctx.arc(cx,cy-r/2,r*0.12,0,Math.PI*2); ctx.fillStyle="#22c55e"; ctx.fill();
+  ctx.beginPath(); ctx.arc(cx,cy+r/2,r*0.12,0,Math.PI*2); ctx.fillStyle="#ef4444"; ctx.fill();
+  // 八卦环绕
+  const trR = R * 0.72;
+  for (let i=0;i<8;i++) {
+    const a = angle + i * Math.PI/4;
+    const tx = cx + Math.cos(a) * trR;
+    const ty = cy + Math.sin(a) * trR;
+    const t = TRIGRAMS[i];
+    const hue = i * 45 + 180;
+    ctx.fillStyle = "hsla("+hue+",80%,70%,0.9)";
+    ctx.font = R*0.06+"px serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+    ctx.fillText(t.name, tx, ty - R*0.12);
+    ctx.save(); ctx.translate(tx, ty); ctx.rotate(a + Math.PI/2);
+    drawTrigram(0, 0, t.lines, R*0.08, "hsla("+hue+",80%,70%,0.8)");
+    ctx.restore();
+  }
+  angle += 0.003;
+  requestAnimationFrame(draw);
+}
+draw();
+window.addEventListener("resize",function(){
+  const s=Math.min(window.innerWidth,window.innerHeight)*0.8;
+  c.width=c.height=s;
+});
+</script></body></html>

@@ -138,9 +138,9 @@ def recall(query: str, top_k: int = 5) -> list:
             # 3. 完整子串匹配
             substr_match = 1.0 if (query_lower in full_text or any(kw in full_text for kw in query_lower.split())) else 0.0
             
-            relevance = max(en_overlap * 0.3, char_overlap * 0.3, substr_match)
+            relevance = max(en_overlap * 0.3, char_overlap * 0.6, substr_match)
             
-            if relevance > 0.15:
+            if relevance > 0.05:
                 entry["direction"] = d
                 entry["direction_name"] = DIRECTION_NAMES[d]
                 entry["relevance"] = min(relevance + en_overlap * 0.2, 1.0)
@@ -165,39 +165,1534 @@ TRIGRAMS = {
 }
 
 ROUTE_PATTERNS = {
-    "qian": ["创造", "编写", "设计", "发明", "写一个", "生成", "创建", "create", "design", "write"],
-    "dui": ["解释", "表达", "沟通", "告诉", "说明", "describe", "explain", "什么是"],
-    "li": ["分析", "比较", "区别", "评估", "判断", "为什么", "analyze", "compare", "why"],
-    "zhen": ["执行", "运行", "部署", "启动", "操作", "run", "execute", "deploy", "怎么"],
-    "xun": ["学习", "阅读", "研究", "了解", "learn", "read", "study"],
-    "kan": ["风险", "安全", "问题", "bug", "错误", "danger", "error", "故障"],
-    "gen": ["专注", "深入", "细节", "仔细", "focus", "detail", "deep"],
-    "kun": ["整合", "总结", "综合", "总结一下", "整合一下", "summarize", "combine"],
+    "qian": ["创造", "编写", "设计", "发明", "写一个", "生成", "创建", "create", "design", "write", "指挥", "调度", "编排", "画", "画图", "制作", "可视化", "图", "图片", "svg", "html", "动", "动画", "颜色", "颜色"],
+    "dui":  ["解释", "表达", "沟通", "告诉", "说明", "describe", "explain", "什么是"],
+    "li":   ["分析", "比较", "区别", "评估", "判断", "为什么", "analyze", "compare", "why", "检测", "诊断", "审查"],
+    "zhen": ["执行", "运行", "部署", "启动", "操作", "run", "execute", "deploy", "怎么", "使用", "实现", "动手", "开始"],
+    "xun":  ["学习", "阅读", "研究", "了解", "learn", "read", "study", "进化", "成长", "自我", "adapt"],
+    "kan":  ["风险", "安全", "问题", "bug", "错误", "danger", "error", "故障", "不足", "缺陷", "弱点", "shortcoming", "测试", "泄漏", "异常", "漏洞", "vulnerability"],
+    "gen":  ["专注", "深入", "细节", "仔细", "focus", "detail", "deep", "调试", "排查", "定位", "debug"],
+    "kun":  ["整合", "总结", "综合", "总结一下", "整合一下", "summarize", "combine", "协调", "协同", "协作"],
 }
 
 def route(problem: str, context: str = "") -> dict:
-    """八卦路由：分析问题特征，推荐 8 种认知模式中的最优模式"""
-    text = (problem + " " + context).lower()
-    scores = {}
-    
-    for trigram, patterns in ROUTE_PATTERNS.items():
-        score = 0
-        for p in patterns:
-            if p.lower() in text:
-                score += 1
-        scores[trigram] = score
-    
-    # 计算置信度
-    if sum(scores.values()) == 0:
-        # 无匹配时默认用坤(综合)
-        return {
-            "primary": "kun",
-            "primary_name": "坤",
-            "mode": "包容/承载",
-            "speed": TRIGRAMS["kun"]["speed"],
-            "confidence": 0.2,
-            "all_scores": {t: TRIGRAMS[t]["name"] for t in TRIGRAMS}
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
         }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
+def route(problem: str, context: str = "") -> dict:
+    """语义路由 — 用词向量匹配替代关键词匹配"""
+    import math, json
+    try:
+        from he_embedder import WordEmbedder
+        DESCS = {
+            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
+            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
+            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B",
+            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
+            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
+            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM",
+            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
+            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图",
+        }
+        emb = WordEmbedder()
+        q_vec = emb.vector(problem + " " + context)
+        if not q_vec:
+            raise ValueError("empty query")
+        q_words = set(q_vec.keys())
+        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
+        best_score, best_name = -1, "kun"
+        for name, desc in DESCS.items():
+            d_vec = emb.vector(desc)
+            d_words = set(d_vec.keys())
+            shared = q_words & d_words
+            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
+            coverage = len(shared) / max(len(q_words), 1)
+            density = len(shared) / max(len(d_words), 1)
+            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
+            if score > best_score:
+                best_score, best_name = score, name
+        conf = min(best_score * 1.2 + 0.15, 0.95)
+        if best_score < 0.08:
+            conf = 0.2
+    except Exception:
+        best_name = "kun"
+        conf = 0.2
+        # 回退到关键词匹配
+        text = (problem + " " + context).lower()
+        scores = {}
+        for trigram, patterns in ROUTE_PATTERNS.items():
+            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
+        if sum(scores.values()) > 0:
+            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
+            max_score = max(scores.values())
+            candidates = [t for t in priority if t in scores and scores[t] == max_score]
+            best_name = candidates[0] if candidates else max(scores, key=scores.get)
+            total = sum(scores.values())
+            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+    
+    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
+                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
+    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
+                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
+                "gen": "专注/静止", "kun": "包容/承载"}
+    
+    return {
+        "primary": best_name,
+        "primary_name": name_map[best_name],
+        "mode": mode_map[best_name],
+        "confidence": round(conf, 2),
+        "all_scores": {}  # 兼容旧接口
+    }
     
     # 平局时按优先级排序 (离>乾>坤>坎>艮>巽>震>兑)
     priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
@@ -213,7 +1708,7 @@ def route(problem: str, context: str = "") -> dict:
         "mode": TRIGRAMS[best]["mode"],
         "speed": TRIGRAMS[best]["speed"],
         "confidence": confidence,
-        "all_scores": {t: f"{TRIGRAMS[t]['name']}({scores[t]})" for t in TRIGRAMS}
+        "all_scores": {t: scores[t] for t in TRIGRAMS}
     }
 
 # ==================== 六十四卦策略表 ====================

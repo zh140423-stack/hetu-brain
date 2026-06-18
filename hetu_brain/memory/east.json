@@ -17,6 +17,246 @@
       "value": "八卦路由的规则匹配需要升级为模型",
       "time": "2026-06-18T23:01:13.229122",
       "access_count": 0
+    },
+    {
+      "key": "已验证模式",
+      "value": "用户倾向于先讨论可行性再让动手实现",
+      "time": "2026-06-18T23:07:25.191262",
+      "access_count": 0
+    },
+    {
+      "key": "大脑第一个真实发现",
+      "value": "八卦路由的关键词覆盖不足，使用/测试/指挥/协调/进化等词未命中，置信度仅20%",
+      "time": "2026-06-18T23:23:52.743663",
+      "access_count": 0
+    },
+    {
+      "key": "自进化事件_20240618_01",
+      "value": "路由模式空字典bug导致所有查询返回坤(20%)，根源是两次重写产生的ROUTE_PATTERNS={}覆盖了正确内容。修复方案:删除旧定义+填充新8个模式的48个关键词。",
+      "time": "2026-06-18T23:25:06.436658",
+      "access_count": 0
+    },
+    {
+      "key": "自进化经验",
+      "value": "修改brain.py中的ROUTE_PATTERNS时不能全局替换TRIGRAMS，两个字典结构不同(dict vs list)。需要在ROUTE_PATTERNS出现后统一管理。",
+      "time": "2026-06-18T23:25:06.463959",
+      "access_count": 0
+    },
+    {
+      "key": "路由模式新发现",
+      "value": "\"画图\"\"动\"\"颜色\"\"红\"\"绿\"\"动画\"等约10个创建型关键词缺失",
+      "time": "2026-06-18T23:29:38.555173",
+      "access_count": 0
+    },
+    {
+      "key": "结构性修复_TRIGRAMS_ROUTE_PATTERNS冲突",
+      "value": "两个字典用相同键名(\"qian\",\"li\"等)，字符串替换误伤TRIGRAMS。修复方案:在brain.py的修改函数中记录当前section，TRIGRAMS段不改、ROUTE_PATTERNS段才改",
+      "time": "2026-06-18T23:30:10.766080",
+      "access_count": 0
+    },
+    {
+      "key": "session_3_topic",
+      "value": "总结",
+      "time": "2026-06-18T23:36:36.363175",
+      "access_count": 0
+    },
+    {
+      "key": "session_6_topic",
+      "value": "部署",
+      "time": "2026-06-18T23:36:36.364267",
+      "access_count": 0
+    },
+    {
+      "key": "session_9_topic",
+      "value": "对比",
+      "time": "2026-06-18T23:36:36.365189",
+      "access_count": 0
+    },
+    {
+      "key": "session_12_topic",
+      "value": "翻译",
+      "time": "2026-06-18T23:36:36.366113",
+      "access_count": 0
+    },
+    {
+      "key": "session_15_topic",
+      "value": "教学",
+      "time": "2026-06-18T23:36:36.366972",
+      "access_count": 0
+    },
+    {
+      "key": "session_18_topic",
+      "value": "分析",
+      "time": "2026-06-18T23:36:36.368106",
+      "access_count": 0
+    },
+    {
+      "key": "session_21_topic",
+      "value": "学习",
+      "time": "2026-06-18T23:36:36.369089",
+      "access_count": 0
+    },
+    {
+      "key": "session_24_topic",
+      "value": "画图",
+      "time": "2026-06-18T23:36:36.369985",
+      "access_count": 0
+    },
+    {
+      "key": "session_27_topic",
+      "value": "测试",
+      "time": "2026-06-18T23:36:36.370888",
+      "access_count": 0
+    },
+    {
+      "key": "session_30_topic",
+      "value": "设计",
+      "time": "2026-06-18T23:36:36.371790",
+      "access_count": 0
+    },
+    {
+      "key": "session_33_topic",
+      "value": "脚本",
+      "time": "2026-06-18T23:36:36.372780",
+      "access_count": 0
+    },
+    {
+      "key": "session_36_topic",
+      "value": "决策",
+      "time": "2026-06-18T23:36:36.373641",
+      "access_count": 0
+    },
+    {
+      "key": "session_39_topic",
+      "value": "重构",
+      "time": "2026-06-18T23:36:36.374531",
+      "access_count": 0
+    },
+    {
+      "key": "session_42_topic",
+      "value": "设计",
+      "time": "2026-06-18T23:36:36.375439",
+      "access_count": 0
+    },
+    {
+      "key": "session_45_topic",
+      "value": "总结",
+      "time": "2026-06-18T23:36:36.376349",
+      "access_count": 0
+    },
+    {
+      "key": "session_48_topic",
+      "value": "画图",
+      "time": "2026-06-18T23:36:36.377529",
+      "access_count": 0
+    },
+    {
+      "key": "session_51_topic",
+      "value": "分析",
+      "time": "2026-06-18T23:36:36.378602",
+      "access_count": 0
+    },
+    {
+      "key": "session_54_topic",
+      "value": "分析",
+      "time": "2026-06-18T23:36:36.379544",
+      "access_count": 0
+    },
+    {
+      "key": "session_57_topic",
+      "value": "学习",
+      "time": "2026-06-18T23:36:36.380527",
+      "access_count": 0
+    },
+    {
+      "key": "session_60_topic",
+      "value": "审查",
+      "time": "2026-06-18T23:36:36.381438",
+      "access_count": 0
+    },
+    {
+      "key": "session_63_topic",
+      "value": "教学",
+      "time": "2026-06-18T23:36:36.382509",
+      "access_count": 0
+    },
+    {
+      "key": "session_66_topic",
+      "value": "总结",
+      "time": "2026-06-18T23:36:36.383414",
+      "access_count": 0
+    },
+    {
+      "key": "session_69_topic",
+      "value": "代码",
+      "time": "2026-06-18T23:36:36.384353",
+      "access_count": 0
+    },
+    {
+      "key": "session_72_topic",
+      "value": "优化",
+      "time": "2026-06-18T23:36:36.385298",
+      "access_count": 0
+    },
+    {
+      "key": "session_75_topic",
+      "value": "画图",
+      "time": "2026-06-18T23:36:36.386282",
+      "access_count": 0
+    },
+    {
+      "key": "session_78_topic",
+      "value": "教学",
+      "time": "2026-06-18T23:36:36.387371",
+      "access_count": 0
+    },
+    {
+      "key": "session_81_topic",
+      "value": "设计",
+      "time": "2026-06-18T23:36:36.388535",
+      "access_count": 0
+    },
+    {
+      "key": "session_84_topic",
+      "value": "学习",
+      "time": "2026-06-18T23:36:36.389590",
+      "access_count": 0
+    },
+    {
+      "key": "session_87_topic",
+      "value": "画图",
+      "time": "2026-06-18T23:36:36.390609",
+      "access_count": 0
+    },
+    {
+      "key": "session_90_topic",
+      "value": "安全",
+      "time": "2026-06-18T23:36:36.391622",
+      "access_count": 0
+    },
+    {
+      "key": "session_93_topic",
+      "value": "重构",
+      "time": "2026-06-18T23:36:36.392832",
+      "access_count": 0
+    },
+    {
+      "key": "session_96_topic",
+      "value": "教学",
+      "time": "2026-06-18T23:36:36.393860",
+      "access_count": 0
+    },
+    {
+      "key": "session_99_topic",
+      "value": "设计",
+      "time": "2026-06-18T23:36:36.394863",
+      "access_count": 0
+    },
+    {
+      "key": "session_102_topic",
+      "value": "测试",
+      "time": "2026-06-18T23:36:36.395902",
+      "access_count": 0
     }
   ],
   "yin": [],

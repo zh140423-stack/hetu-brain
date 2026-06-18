@@ -8,7 +8,87 @@
       "created": "2026-06-18T23:01:13.252955",
       "updated": "2026-06-18T23:01:13.252958",
       "use_count": 1
+    },
+    {
+      "pattern": "用户想测试大脑指挥协调模型",
+      "action": "先用震模式执行启动，再用离模式分析不足，最后用巽模式学习进化",
+      "outcome": "good",
+      "created": "2026-06-18T23:23:52.792367",
+      "updated": "2026-06-18T23:23:52.792371",
+      "use_count": 1
+    },
+    {
+      "pattern": "路由发现未命中关键词",
+      "action": "检查ROUTE_PATTERNS是否被空值覆盖→修复空字典→添加新关键词",
+      "outcome": "good",
+      "created": "2026-06-18T23:25:06.488753",
+      "updated": "2026-06-18T23:25:06.488756",
+      "use_count": 1
+    },
+    {
+      "pattern": "用户让大脑协调生成可视化内容",
+      "action": "大脑路由→调用JS生成器→生成HTML动画→存入记忆",
+      "outcome": "good",
+      "created": "2026-06-18T23:29:38.579692",
+      "updated": "2026-06-18T23:29:38.579696",
+      "use_count": 1
+    },
+    {
+      "pattern": "修改brain.py路由字典时误伤TRIGRAMS",
+      "action": "先标记当前在TRIGRAMS还是ROUTE_PATTERNS段,只在ROUTE_PATTERNS段做替换,TRIGRAMS段跳过",
+      "outcome": "good",
+      "created": "2026-06-18T23:30:10.791916",
+      "updated": "2026-06-18T23:30:10.791919",
+      "use_count": 1
+    },
+    {
+      "pattern": "解释一下数据库的ACID特性",
+      "action": "兑",
+      "outcome": "good",
+      "created": "2026-06-18T23:36:36.367123",
+      "updated": "2026-06-18T23:36:36.367125",
+      "use_count": 1
+    },
+    {
+      "pattern": "帮我设计一个限流方案",
+      "action": "乾",
+      "outcome": "good",
+      "created": "2026-06-18T23:36:36.371944",
+      "updated": "2026-06-18T23:36:36.371946",
+      "use_count": 1
+    },
+    {
+      "pattern": "总结一下这个技术方案的优缺点",
+      "action": "坤",
+      "outcome": "good",
+      "created": "2026-06-18T23:36:36.376518",
+      "updated": "2026-06-18T23:36:36.376519",
+      "use_count": 1
+    },
+    {
+      "pattern": "这个缓存策略有哪些问题",
+      "action": "坎",
+      "outcome": "good",
+      "created": "2026-06-18T23:36:36.381618",
+      "updated": "2026-06-18T23:36:36.381619",
+      "use_count": 1
+    },
+    {
+      "pattern": "画一个网络拓扑图描述CDN架构",
+      "action": "乾",
+      "outcome": "good",
+      "created": "2026-06-18T23:36:36.386471",
+      "updated": "2026-06-18T23:36:36.386472",
+      "use_count": 1
+    },
+    {
+      "pattern": "检查一下TLS配置是否正确",
+      "action": "坤",
+      "outcome": "good",
+      "created": "2026-06-18T23:36:36.391828",
+      "updated": "2026-06-18T23:36:36.391829",
+      "use_count": 1
     }
   ],
-  "last_updated": "2026-06-18T23:01:13.252963"
+  "last_updated": "2026-06-18T23:36:36.391833"
 }

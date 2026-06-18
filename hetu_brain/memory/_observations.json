@@ -1,0 +1,22 @@
+{
+  "observations": [
+    {
+      "query": "帮我调试这个奇怪的内存泄漏",
+      "confidence": 0.2,
+      "selected": "kun",
+      "time": "2026-06-18T23:48:51.053664"
+    },
+    {
+      "query": "定位这个内存不断增加的问题",
+      "confidence": 0.2,
+      "selected": "kun",
+      "time": "2026-06-18T23:48:51.053758"
+    },
+    {
+      "query": "排查一下内存泄露的根本原因",
+      "confidence": 0.2,
+      "selected": "kun",
+      "time": "2026-06-18T23:48:51.053836"
+    }
+  ]
+}
