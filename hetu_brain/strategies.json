@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "strategies": [
+    {
+      "pattern": "用户问架构优化",
+      "action": "用离模式+调小模型先做分析",
+      "outcome": "good",
+      "created": "2026-06-18T23:01:13.252955",
+      "updated": "2026-06-18T23:01:13.252958",
+      "use_count": 1
+    }
+  ],
+  "last_updated": "2026-06-18T23:01:13.252963"
+}

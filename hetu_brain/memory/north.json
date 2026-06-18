@@ -1,0 +1,27 @@
+{
+  "yang": [
+    {
+      "key": "用户姓名",
+      "value": "张泽凯",
+      "time": "2024-01-01T00:00:00",
+      "access_count": 0
+    },
+    {
+      "key": "用户偏好",
+      "value": "喜欢Python和神经网络架构",
+      "time": "2024-01-01T00:00:00",
+      "access_count": 0
+    },
+    {
+      "key": "常用工具",
+      "value": "Codex, PyTorch, Python",
+      "time": "2024-01-01T00:00:00",
+      "access_count": 0
+    }
+  ],
+  "yin": [],
+  "meta": {
+    "direction": "north",
+    "version": 1
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "yang": [
+    {
+      "key": "当前项目",
+      "value": "Hetu Brain AI协奏系统",
+      "time": "2024-06-18T22:00:00",
+      "access_count": 0
+    },
+    {
+      "key": "当前目标",
+      "value": "构建轻量AI路由和记忆系统",
+      "time": "2024-01-01T00:00:00",
+      "access_count": 0
+    }
+  ],
+  "yin": [],
+  "meta": {
+    "direction": "south",
+    "version": 1
+  }
+}
