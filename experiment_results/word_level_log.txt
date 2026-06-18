@@ -1,0 +1,94 @@
+nohup: ignoring input
+
+============================================================
+WORD-LEVEL EXPERIMENT
+Device: cuda
+============================================================
+  Tokenizing en...
+  en: 266,713 tokens, vocab=10,779
+  Tokenizing cn...
+Building prefix dict from the default dictionary ...
+Dumping model to file cache /tmp/jieba.cache
+Loading model cost 0.472 seconds.
+Prefix dict has been built successfully.
+  cn: 160,396 tokens, vocab=47
+
+##################################################
+ENGLISH WORD-LEVEL (M scale, 3 seeds)
+##################################################
+  Vocab size: 10,779 words
+
+  Seed 42: V=10779
+  [Standard] params=1,132,731
+  step   100/500|loss=6.2593|acc=6.2%|0.020s/step
+  step   200/500|loss=6.2549|acc=6.2%|0.018s/step
+  step   300/500|loss=6.2365|acc=6.9%|0.017s/step
+  step   400/500|loss=6.1776|acc=7.3%|0.017s/step
+  step   500/500|loss=6.3298|acc=6.6%|0.017s/step
+  >> acc=5.5% loss=6.3283 [9s]
+  [HeLuo] params=1,141,275
+  step   100/500|loss=6.1697|acc=6.2%|0.016s/step
+  step   200/500|loss=6.2304|acc=6.1%|0.016s/step
+  step   300/500|loss=6.3130|acc=6.6%|0.015s/step
+  step   400/500|loss=6.3396|acc=6.0%|0.015s/step
+  step   500/500|loss=6.3521|acc=6.1%|0.014s/step
+  >> acc=6.1% loss=6.3729 [7s]
+
+  Seed 123: V=10779
+  [Standard] params=1,132,731
+  step   100/500|loss=6.1700|acc=7.0%|0.014s/step
+  step   200/500|loss=6.2698|acc=6.4%|0.015s/step
+  step   300/500|loss=6.3496|acc=6.2%|0.015s/step
+  step   400/500|loss=6.2505|acc=6.0%|0.015s/step
+  step   500/500|loss=6.3277|acc=6.3%|0.015s/step
+  >> acc=6.4% loss=6.3431 [8s]
+  [HeLuo] params=1,141,275
+  step   100/500|loss=6.2474|acc=6.7%|0.011s/step
+  step   200/500|loss=6.2457|acc=7.0%|0.012s/step
+  step   300/500|loss=6.3101|acc=5.9%|0.013s/step
+  step   400/500|loss=6.2841|acc=5.6%|0.014s/step
+  step   500/500|loss=6.4547|acc=5.4%|0.014s/step
+  >> acc=5.5% loss=6.4299 [7s]
+
+  Seed 456: V=10779
+  [Standard] params=1,132,731
+  step   100/500|loss=6.1660|acc=6.5%|0.015s/step
+  step   200/500|loss=6.2185|acc=6.9%|0.015s/step
+  step   300/500|loss=6.1782|acc=7.5%|0.015s/step
+  step   400/500|loss=6.3316|acc=5.9%|0.015s/step
+  step   500/500|loss=6.2578|acc=6.0%|0.015s/step
+  >> acc=7.6% loss=6.2380 [7s]
+  [HeLuo] params=1,141,275
+  step   100/500|loss=6.2384|acc=6.5%|0.015s/step
+  step   200/500|loss=6.2382|acc=6.5%|0.015s/step
+  step   300/500|loss=6.2904|acc=6.1%|0.015s/step
+  step   400/500|loss=6.2925|acc=6.5%|0.015s/step
+  step   500/500|loss=6.3278|acc=6.3%|0.015s/step
+  >> acc=6.0% loss=6.4037 [8s]
+
+────────────────────────────────────────
+  Standard: avg=6.49%
+  HeLuo: avg=5.85%
+
+
+##################################################
+CHINESE WORD-LEVEL (M scale, seed=42)
+##################################################
+  Vocab size: 47 words
+  [Standard] params=91,727
+  step   100/500|loss=5.5883|acc=9.1%|0.014s/step
+  step   200/500|loss=6.5443|acc=9.2%|0.015s/step
+  step   300/500|loss=6.9362|acc=10.6%|0.015s/step
+  step   400/500|loss=7.2573|acc=10.3%|0.015s/step
+  step   500/500|loss=7.4648|acc=11.2%|0.014s/step
+  >> acc=10.1% loss=7.5493 [7s]
+  [HeLuo] params=100,271
+  step   100/500|loss=5.6778|acc=9.3%|0.016s/step
+  step   200/500|loss=6.6312|acc=9.6%|0.015s/step
+  step   300/500|loss=7.0862|acc=10.8%|0.015s/step
+  step   400/500|loss=7.4384|acc=10.4%|0.015s/step
+  step   500/500|loss=7.7468|acc=10.6%|0.015s/step
+  >> acc=10.7% loss=7.7012 [8s]
+
+Results -> word_level_results.json
+============================================================

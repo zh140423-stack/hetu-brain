@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# PyTorch
+checkpoints/
+*.pth
+*.pt
+
+# macOS
+.DS_Store
+*.swp
+*.swo
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+logs/
+nohup.out
+*.log
+
+# Environment
+.env
+venv/
+.venv/
+
+# IDE/Editor config
+.arts/
+.codeartsdoer/
+*.arts
+*.codeartsdoer

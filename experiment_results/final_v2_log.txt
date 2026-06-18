@@ -1,0 +1,309 @@
+nohup: ignoring input
+
+============================================================
+GPU: NVIDIA GeForce RTX 5090 (33.7GB)
+============================================================
+English: 1,313,500 bytes, chars=1,295,588
+Chinese: 1,479,301 bytes, chars=503,001
+Mixed: 1,191,290 bytes
+
+############################################################
+# Dataset: ENGLISH
+
+────────────────────────────────────────
+Scale S: dim=16 layers=1 | 50,000 chars, 300 steps
+Model        Seed     Params      Acc     Loss     PPL   Time
+───────────────────────────────────────────────────────
+  step    60/300 | loss=3.4533 acc=16.6% | 0.016s/step
+  step   120/300 | loss=3.2125 acc=17.4% | 0.013s/step
+  step   180/300 | loss=3.2369 acc=14.7% | 0.012s/step
+  step   240/300 | loss=3.2173 acc=15.7% | 0.012s/step
+  step   300/300 | loss=3.3093 acc=15.0% | 0.011s/step
+Standard     42       21,180    14.5%   3.2571   26.0     4s
+  step    60/300 | loss=3.8465 acc=9.2% | 0.010s/step
+  step   120/300 | loss=3.2548 acc=16.4% | 0.010s/step
+  step   180/300 | loss=3.2167 acc=15.8% | 0.010s/step
+  step   240/300 | loss=3.2557 acc=16.4% | 0.010s/step
+  step   300/300 | loss=3.2459 acc=15.7% | 0.010s/step
+HeLuo        42       21,548    16.7%   3.2376   25.5     3s
+  step    60/300 | loss=3.4620 acc=18.7% | 0.006s/step
+  step   120/300 | loss=3.1942 acc=18.0% | 0.006s/step
+  step   180/300 | loss=3.1692 acc=19.2% | 0.005s/step
+  step   240/300 | loss=3.1917 acc=15.5% | 0.006s/step
+  step   300/300 | loss=3.2332 acc=14.6% | 0.007s/step
+Standard     123      21,180    14.5%   3.2718   26.4     2s
+  step    60/300 | loss=3.7539 acc=15.3% | 0.010s/step
+  step   120/300 | loss=3.2089 acc=16.1% | 0.010s/step
+  step   180/300 | loss=3.1851 acc=15.4% | 0.010s/step
+  step   240/300 | loss=3.2384 acc=14.9% | 0.010s/step
+  step   300/300 | loss=3.2530 acc=14.8% | 0.010s/step
+HeLuo        123      21,548    14.3%   3.2502   25.8     3s
+  step    60/300 | loss=3.3714 acc=17.5% | 0.009s/step
+  step   120/300 | loss=3.2237 acc=18.2% | 0.009s/step
+  step   180/300 | loss=3.2252 acc=14.1% | 0.010s/step
+  step   240/300 | loss=3.2493 acc=14.4% | 0.010s/step
+  step   300/300 | loss=3.2997 acc=12.8% | 0.010s/step
+Standard     456      21,180    14.2%   3.2740   26.4     3s
+  step    60/300 | loss=3.7482 acc=12.5% | 0.010s/step
+  step   120/300 | loss=3.2362 acc=15.8% | 0.010s/step
+  step   180/300 | loss=3.1854 acc=17.1% | 0.010s/step
+  step   240/300 | loss=3.2311 acc=15.6% | 0.010s/step
+  step   300/300 | loss=3.2504 acc=14.4% | 0.010s/step
+HeLuo        456      21,548    14.3%   3.2387   25.5     3s
+
+────────────────────────────────────────
+Scale M: dim=48 layers=2 | 200,000 chars, 500 steps
+Model        Seed     Params      Acc     Loss     PPL   Time
+───────────────────────────────────────────────────────
+  step   100/500 | loss=3.2940 acc=15.7% | 0.014s/step
+  step   200/500 | loss=3.2679 acc=15.6% | 0.015s/step
+  step   300/500 | loss=3.2778 acc=15.3% | 0.015s/step
+  step   400/500 | loss=3.3170 acc=14.7% | 0.015s/step
+  step   500/500 | loss=3.3310 acc=14.6% | 0.015s/step
+Standard     42       96,188    14.0%   3.3621   28.8     7s
+  step   100/500 | loss=3.2019 acc=16.7% | 0.014s/step
+  step   200/500 | loss=3.2524 acc=16.5% | 0.014s/step
+  step   300/500 | loss=3.2981 acc=13.6% | 0.014s/step
+  step   400/500 | loss=3.2291 acc=16.0% | 0.014s/step
+  step   500/500 | loss=3.2602 acc=16.8% | 0.013s/step
+HeLuo        42      104,636    17.7%   3.2444   25.6     7s
+  step   100/500 | loss=3.2219 acc=15.5% | 0.014s/step
+  step   200/500 | loss=3.2717 acc=15.5% | 0.015s/step
+  step   300/500 | loss=3.3687 acc=14.6% | 0.015s/step
+  step   400/500 | loss=3.3161 acc=16.6% | 0.015s/step
+  step   500/500 | loss=3.3560 acc=16.2% | 0.015s/step
+Standard     123      96,188    13.6%   3.3426   28.3     7s
+  step   100/500 | loss=3.2333 acc=15.7% | 0.014s/step
+  step   200/500 | loss=3.2924 acc=16.1% | 0.015s/step
+  step   300/500 | loss=3.2820 acc=15.5% | 0.015s/step
+  step   400/500 | loss=3.2303 acc=18.9% | 0.015s/step
+  step   500/500 | loss=3.2795 acc=14.7% | 0.015s/step
+HeLuo        123     104,636    19.9%   3.1773   24.0     7s
+  step   100/500 | loss=3.1828 acc=17.6% | 0.013s/step
+  step   200/500 | loss=3.2801 acc=15.2% | 0.014s/step
+  step   300/500 | loss=3.3096 acc=16.6% | 0.015s/step
+  step   400/500 | loss=3.3362 acc=15.4% | 0.014s/step
+  step   500/500 | loss=3.3620 acc=13.6% | 0.014s/step
+Standard     456      96,188    16.2%   3.2623   26.1     7s
+  step   100/500 | loss=3.2712 acc=13.8% | 0.014s/step
+  step   200/500 | loss=3.2869 acc=16.4% | 0.014s/step
+  step   300/500 | loss=3.2654 acc=15.7% | 0.014s/step
+  step   400/500 | loss=3.2191 acc=17.8% | 0.014s/step
+  step   500/500 | loss=3.1806 acc=19.4% | 0.014s/step
+HeLuo        456     104,636    15.8%   3.2808   26.6     7s
+
+############################################################
+# Dataset: CHINESE
+
+────────────────────────────────────────
+Scale S: dim=16 layers=1 | 50,000 chars, 300 steps
+Model        Seed     Params      Acc     Loss     PPL   Time
+───────────────────────────────────────────────────────
+  step    60/300 | loss=4.2177 acc=5.0% | 0.009s/step
+  step   120/300 | loss=4.3575 acc=7.0% | 0.010s/step
+  step   180/300 | loss=4.6541 acc=7.8% | 0.010s/step
+  step   240/300 | loss=5.0703 acc=7.9% | 0.010s/step
+  step   300/300 | loss=5.4976 acc=8.4% | 0.010s/step
+Standard     42       20,751     7.5%   5.4587  234.8     3s
+  step    60/300 | loss=4.2302 acc=4.6% | 0.010s/step
+  step   120/300 | loss=4.3988 acc=7.6% | 0.010s/step
+  step   180/300 | loss=4.7702 acc=8.8% | 0.010s/step
+  step   240/300 | loss=5.1418 acc=9.0% | 0.010s/step
+  step   300/300 | loss=5.5179 acc=9.1% | 0.010s/step
+HeLuo        42       21,119     9.4%   5.5278  251.6     3s
+  step    60/300 | loss=4.1918 acc=5.1% | 0.010s/step
+  step   120/300 | loss=4.3607 acc=8.2% | 0.010s/step
+  step   180/300 | loss=4.6493 acc=8.8% | 0.010s/step
+  step   240/300 | loss=5.0885 acc=7.5% | 0.010s/step
+  step   300/300 | loss=5.4713 acc=7.5% | 0.010s/step
+Standard     123      20,751     7.8%   5.5052  246.0     3s
+  step    60/300 | loss=4.2561 acc=4.7% | 0.010s/step
+  step   120/300 | loss=4.4166 acc=7.9% | 0.010s/step
+  step   180/300 | loss=4.7555 acc=8.0% | 0.010s/step
+  step   240/300 | loss=5.1661 acc=8.8% | 0.010s/step
+  step   300/300 | loss=5.5561 acc=8.4% | 0.010s/step
+HeLuo        123      21,119     9.0%   5.5415  255.1     3s
+  step    60/300 | loss=4.2763 acc=5.6% | 0.009s/step
+  step   120/300 | loss=4.4351 acc=7.4% | 0.009s/step
+  step   180/300 | loss=4.7136 acc=8.9% | 0.010s/step
+  step   240/300 | loss=5.2040 acc=8.6% | 0.009s/step
+  step   300/300 | loss=5.6019 acc=8.8% | 0.009s/step
+Standard     456      20,751     7.1%   5.5671  261.7     3s
+  step    60/300 | loss=4.2029 acc=5.2% | 0.010s/step
+  step   120/300 | loss=4.3779 acc=8.5% | 0.010s/step
+  step   180/300 | loss=4.7796 acc=8.6% | 0.010s/step
+  step   240/300 | loss=5.1868 acc=8.6% | 0.010s/step
+  step   300/300 | loss=5.5954 acc=8.9% | 0.010s/step
+HeLuo        456      21,119     9.1%   5.5874  267.0     3s
+
+────────────────────────────────────────
+Scale M: dim=48 layers=2 | 200,000 chars, 500 steps
+Model        Seed     Params      Acc     Loss     PPL   Time
+───────────────────────────────────────────────────────
+  step   100/500 | loss=5.3316 acc=8.4% | 0.014s/step
+  step   200/500 | loss=6.4176 acc=8.6% | 0.014s/step
+  step   300/500 | loss=6.8104 acc=7.9% | 0.015s/step
+  step   400/500 | loss=7.1833 acc=8.6% | 0.015s/step
+  step   500/500 | loss=7.5703 acc=9.4% | 0.015s/step
+Standard     42       93,375     8.5%   7.5080 1822.5     7s
+  step   100/500 | loss=5.4558 acc=9.3% | 0.014s/step
+  step   200/500 | loss=6.4203 acc=9.5% | 0.014s/step
+  step   300/500 | loss=6.7966 acc=8.5% | 0.014s/step
+  step   400/500 | loss=7.2656 acc=9.2% | 0.014s/step
+  step   500/500 | loss=7.6532 acc=9.5% | 0.014s/step
+HeLuo        42      101,823     9.2%   7.6703 2143.7     7s
+  step   100/500 | loss=5.3508 acc=8.1% | 0.014s/step
+  step   200/500 | loss=6.3531 acc=7.7% | 0.014s/step
+  step   300/500 | loss=6.9279 acc=8.4% | 0.015s/step
+  step   400/500 | loss=7.2517 acc=7.6% | 0.015s/step
+  step   500/500 | loss=7.5150 acc=8.2% | 0.015s/step
+Standard     123      93,375     8.9%   7.4686 1752.1     7s
+  step   100/500 | loss=5.4404 acc=9.1% | 0.014s/step
+  step   200/500 | loss=6.3644 acc=9.2% | 0.014s/step
+  step   300/500 | loss=6.8078 acc=9.1% | 0.014s/step
+  step   400/500 | loss=7.2643 acc=8.9% | 0.014s/step
+  step   500/500 | loss=7.5339 acc=8.8% | 0.014s/step
+HeLuo        123     101,823     8.3%   7.5206 1845.8     7s
+  step   100/500 | loss=5.3405 acc=7.6% | 0.014s/step
+  step   200/500 | loss=6.3158 acc=7.8% | 0.014s/step
+  step   300/500 | loss=6.8159 acc=8.5% | 0.014s/step
+  step   400/500 | loss=7.2035 acc=8.2% | 0.014s/step
+  step   500/500 | loss=7.5022 acc=7.8% | 0.015s/step
+Standard     456      93,375     9.1%   7.3685 1585.3     7s
+  step   100/500 | loss=5.4882 acc=8.3% | 0.014s/step
+  step   200/500 | loss=6.3965 acc=9.3% | 0.014s/step
+  step   300/500 | loss=6.8994 acc=8.5% | 0.014s/step
+  step   400/500 | loss=7.3983 acc=7.9% | 0.014s/step
+  step   500/500 | loss=7.7715 acc=8.7% | 0.014s/step
+HeLuo        456     101,823     8.4%   7.7167 2245.5     7s
+
+############################################################
+# Dataset: MIXED
+
+────────────────────────────────────────
+Scale S: dim=16 layers=1 | 50,000 chars, 300 steps
+Model        Seed     Params      Acc     Loss     PPL   Time
+───────────────────────────────────────────────────────
+  step    60/300 | loss=3.4784 acc=18.0% | 0.009s/step
+  step   120/300 | loss=3.2233 acc=17.4% | 0.010s/step
+  step   180/300 | loss=3.2315 acc=17.5% | 0.009s/step
+  step   240/300 | loss=3.2413 acc=16.9% | 0.009s/step
+  step   300/300 | loss=3.2788 acc=14.5% | 0.008s/step
+Standard     42       21,180    15.0%   3.2369   25.5     2s
+  step    60/300 | loss=3.7507 acc=5.8% | 0.009s/step
+  step   120/300 | loss=3.2205 acc=17.5% | 0.010s/step
+  step   180/300 | loss=3.2181 acc=15.6% | 0.010s/step
+  step   240/300 | loss=3.2408 acc=15.5% | 0.010s/step
+  step   300/300 | loss=3.2525 acc=15.8% | 0.010s/step
+HeLuo        42       21,548    14.2%   3.2497   25.8     3s
+  step    60/300 | loss=3.4488 acc=16.9% | 0.009s/step
+  step   120/300 | loss=3.1879 acc=18.2% | 0.010s/step
+  step   180/300 | loss=3.1763 acc=17.7% | 0.010s/step
+  step   240/300 | loss=3.1962 acc=16.7% | 0.010s/step
+  step   300/300 | loss=3.2011 acc=15.4% | 0.010s/step
+Standard     123      21,180    15.1%   3.2272   25.2     3s
+  step    60/300 | loss=3.6205 acc=16.0% | 0.010s/step
+  step   120/300 | loss=3.1900 acc=17.1% | 0.010s/step
+  step   180/300 | loss=3.1857 acc=16.4% | 0.010s/step
+  step   240/300 | loss=3.2142 acc=15.0% | 0.010s/step
+  step   300/300 | loss=3.2472 acc=15.1% | 0.010s/step
+HeLuo        123      21,548    15.7%   3.1934   24.4     3s
+  step    60/300 | loss=3.4862 acc=13.1% | 0.010s/step
+  step   120/300 | loss=3.2022 acc=17.4% | 0.010s/step
+  step   180/300 | loss=3.2538 acc=15.8% | 0.010s/step
+  step   240/300 | loss=3.2422 acc=14.7% | 0.009s/step
+  step   300/300 | loss=3.2797 acc=14.7% | 0.009s/step
+Standard     456      21,180    15.2%   3.2058   24.7     3s
+  step    60/300 | loss=3.7068 acc=12.1% | 0.010s/step
+  step   120/300 | loss=3.2814 acc=15.6% | 0.010s/step
+  step   180/300 | loss=3.2422 acc=14.9% | 0.010s/step
+  step   240/300 | loss=3.2718 acc=13.8% | 0.010s/step
+  step   300/300 | loss=3.2702 acc=13.7% | 0.010s/step
+HeLuo        456      21,548    13.7%   3.2948   27.0     3s
+
+────────────────────────────────────────
+Scale M: dim=48 layers=2 | 200,000 chars, 500 steps
+Model        Seed     Params      Acc     Loss     PPL   Time
+───────────────────────────────────────────────────────
+  step   100/500 | loss=3.1974 acc=17.4% | 0.014s/step
+  step   200/500 | loss=3.2666 acc=14.4% | 0.015s/step
+  step   300/500 | loss=3.2852 acc=15.5% | 0.015s/step
+  step   400/500 | loss=3.3025 acc=14.7% | 0.015s/step
+  step   500/500 | loss=3.3758 acc=13.7% | 0.015s/step
+Standard     42       96,188    14.4%   3.3267   27.8     8s
+  step   100/500 | loss=3.2214 acc=14.5% | 0.015s/step
+  step   200/500 | loss=3.2960 acc=16.4% | 0.015s/step
+  step   300/500 | loss=3.2191 acc=17.9% | 0.014s/step
+  step   400/500 | loss=3.2177 acc=16.3% | 0.014s/step
+  step   500/500 | loss=3.3223 acc=16.0% | 0.014s/step
+HeLuo        42      104,636    16.5%   3.2320   25.3     7s
+  step   100/500 | loss=3.1530 acc=17.3% | 0.015s/step
+  step   200/500 | loss=3.2908 acc=15.1% | 0.015s/step
+  step   300/500 | loss=3.2674 acc=17.6% | 0.015s/step
+  step   400/500 | loss=3.3215 acc=16.6% | 0.015s/step
+  step   500/500 | loss=3.3587 acc=14.2% | 0.015s/step
+Standard     123      96,188    17.1%   3.2878   26.8     7s
+  step   100/500 | loss=3.2648 acc=13.5% | 0.014s/step
+  step   200/500 | loss=3.3043 acc=14.2% | 0.015s/step
+  step   300/500 | loss=3.2620 acc=17.3% | 0.014s/step
+  step   400/500 | loss=3.3178 acc=14.9% | 0.015s/step
+  step   500/500 | loss=3.2282 acc=16.6% | 0.015s/step
+HeLuo        123     104,636    17.3%   3.2618   26.1     7s
+  step   100/500 | loss=3.1982 acc=17.7% | 0.014s/step
+  step   200/500 | loss=3.2792 acc=15.5% | 0.014s/step
+  step   300/500 | loss=3.2628 acc=16.4% | 0.014s/step
+  step   400/500 | loss=3.3725 acc=15.9% | 0.015s/step
+  step   500/500 | loss=3.2997 acc=17.5% | 0.015s/step
+Standard     456      96,188    14.4%   3.3733   29.2     7s
+  step   100/500 | loss=3.2287 acc=15.9% | 0.014s/step
+  step   200/500 | loss=3.2778 acc=18.1% | 0.014s/step
+  step   300/500 | loss=3.2807 acc=15.4% | 0.014s/step
+  step   400/500 | loss=3.2385 acc=17.6% | 0.014s/step
+  step   500/500 | loss=3.2651 acc=14.9% | 0.014s/step
+HeLuo        456     104,636    18.8%   3.2225   25.1     7s
+
+
+================================================================================
+FINAL VALIDATION RESULTS (multi-seed)
+================================================================================
+
+[ENGLISH]
+  Scale S:
+    Standard    : avg=14.4% [14.2-14.5] params=21,180
+    HeLuo       : avg=15.1% [14.3-16.7] params=21,548
+    Delta: ++0.7% acc (HeLuo avg vs Standard avg)
+  Scale M:
+    Standard    : avg=14.6% [13.6-16.2] params=96,188
+    HeLuo       : avg=17.8% [15.8-19.9] params=104,636
+    Delta: ++3.2% acc (HeLuo avg vs Standard avg)
+
+[CHINESE]
+  Scale S:
+    Standard    : avg=7.5% [7.1-7.8] params=20,751
+    HeLuo       : avg=9.2% [9.0-9.4] params=21,119
+    Delta: ++1.7% acc (HeLuo avg vs Standard avg)
+  Scale M:
+    Standard    : avg=8.8% [8.5-9.1] params=93,375
+    HeLuo       : avg=8.7% [8.3-9.2] params=101,823
+    Delta: +-0.2% acc (HeLuo avg vs Standard avg)
+
+[MIXED]
+  Scale S:
+    Standard    : avg=15.1% [15.0-15.2] params=21,180
+    HeLuo       : avg=14.6% [13.7-15.7] params=21,548
+    Delta: +-0.5% acc (HeLuo avg vs Standard avg)
+  Scale M:
+    Standard    : avg=15.3% [14.4-17.1] params=96,188
+    HeLuo       : avg=17.5% [16.5-18.8] params=104,636
+    Delta: ++2.2% acc (HeLuo avg vs Standard avg)
+
+==================================================
+OVERALL (18 paired comparisons)
+==================================================
+Avg param reduction: -5%
+Avg accuracy gain: +1.19%
+  english: +1.96% acc | --5% params
+  chinese: +0.76% acc | --5% params
+  mixed: +0.85% acc | --5% params
+
+Done! Results saved to /root/hetu_project/final_v2_results.json

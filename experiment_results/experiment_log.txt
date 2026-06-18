@@ -1,0 +1,22 @@
+
+============================================================
+  河洛 Transformer — GPU 规模实验
+  Device: cuda  |  GPU: NVIDIA GeForce RTX 5090
+  VRAM: 33.7 GB
+============================================================
+  Generating 500,000 chars of training data...
+  Generated 500,000 chars -> /root/autodl-tmp/training_corpus.txt
+
+────────────────────────────────────────────────────────────
+  Scale: S  (30K)  |  Data: 30,000 chars  |  Steps: 200
+────────────────────────────────────────────────────────────
+Traceback (most recent call last):
+  File "/root/hetu_project/run_experiments.py", line 189, in <module>
+    main()
+  File "/root/hetu_project/run_experiments.py", line 154, in main
+    r_hl = run_single(
+           ^^^^^^^^^^^
+  File "/root/hetu_project/run_experiments.py", line 106, in run_single
+    model = model_fn(V, **config_kwargs)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: build_heluo() got an unexpected keyword argument 'hidden'

@@ -1,0 +1,212 @@
+[
+  {
+    "name": "1-Standard (normed-skip, GELU)",
+    "seed": 42,
+    "params": 96092,
+    "acc": 15.72265625,
+    "loss": 3.2811951637268066,
+    "ppl": 26.607554087614528,
+    "time": 8.332095861434937,
+    "type": "ablation"
+  },
+  {
+    "name": "2-HeLuo (orig-skip, SwiGLU)",
+    "seed": 42,
+    "params": 104636,
+    "acc": 16.1376953125,
+    "loss": 3.251220703125,
+    "ppl": 25.821841488846523,
+    "time": 7.085244178771973,
+    "type": "ablation"
+  },
+  {
+    "name": "3-HeLuo+GELU (orig-skip, GELU)",
+    "seed": 42,
+    "params": 95708,
+    "acc": 17.236328125,
+    "loss": 3.245176076889038,
+    "ppl": 25.666228892122323,
+    "time": 6.971019506454468,
+    "type": "ablation"
+  },
+  {
+    "name": "4-Standard+SwiGLU (normed-skip)",
+    "seed": 42,
+    "params": 105020,
+    "acc": 15.4296875,
+    "loss": 3.2389957904815674,
+    "ppl": 25.50809341119509,
+    "time": 7.778893709182739,
+    "type": "ablation"
+  },
+  {
+    "name": "5-Standard+orig-skip+SwiGLU",
+    "seed": 42,
+    "params": 105020,
+    "acc": 14.6240234375,
+    "loss": 3.2901060581207275,
+    "ppl": 26.84571071054682,
+    "time": 7.579912900924683,
+    "type": "ablation"
+  },
+  {
+    "name": "1-Standard (normed-skip, GELU)",
+    "seed": 123,
+    "params": 96092,
+    "acc": 14.8193359375,
+    "loss": 3.268646240234375,
+    "ppl": 26.27574420974924,
+    "time": 7.408032417297363,
+    "type": "ablation"
+  },
+  {
+    "name": "2-HeLuo (orig-skip, SwiGLU)",
+    "seed": 123,
+    "params": 104636,
+    "acc": 19.82421875,
+    "loss": 3.214902877807617,
+    "ppl": 24.900873366306467,
+    "time": 7.3377697467803955,
+    "type": "ablation"
+  },
+  {
+    "name": "3-HeLuo+GELU (orig-skip, GELU)",
+    "seed": 123,
+    "params": 95708,
+    "acc": 17.7490234375,
+    "loss": 3.2510552406311035,
+    "ppl": 25.817569296010365,
+    "time": 5.745646715164185,
+    "type": "ablation"
+  },
+  {
+    "name": "4-Standard+SwiGLU (normed-skip)",
+    "seed": 123,
+    "params": 105020,
+    "acc": 15.673828125,
+    "loss": 3.276369571685791,
+    "ppl": 26.479466184918433,
+    "time": 7.688465356826782,
+    "type": "ablation"
+  },
+  {
+    "name": "5-Standard+orig-skip+SwiGLU",
+    "seed": 123,
+    "params": 105020,
+    "acc": 14.74609375,
+    "loss": 3.285078287124634,
+    "ppl": 26.711075366320813,
+    "time": 8.280171155929565,
+    "type": "ablation"
+  },
+  {
+    "name": "1-Standard (normed-skip, GELU)",
+    "seed": 456,
+    "params": 96092,
+    "acc": 17.333984375,
+    "loss": 3.250453472137451,
+    "ppl": 25.802037769885576,
+    "time": 6.521831035614014,
+    "type": "ablation"
+  },
+  {
+    "name": "2-HeLuo (orig-skip, SwiGLU)",
+    "seed": 456,
+    "params": 104636,
+    "acc": 15.966796875,
+    "loss": 3.2550694942474365,
+    "ppl": 25.921415860695117,
+    "time": 7.597062826156616,
+    "type": "ablation"
+  },
+  {
+    "name": "3-HeLuo+GELU (orig-skip, GELU)",
+    "seed": 456,
+    "params": 95708,
+    "acc": 17.138671875,
+    "loss": 3.1992225646972656,
+    "ppl": 24.51346515394777,
+    "time": 6.66439414024353,
+    "type": "ablation"
+  },
+  {
+    "name": "4-Standard+SwiGLU (normed-skip)",
+    "seed": 456,
+    "params": 105020,
+    "acc": 18.0419921875,
+    "loss": 3.188924789428711,
+    "ppl": 24.26232630377279,
+    "time": 6.5908873081207275,
+    "type": "ablation"
+  },
+  {
+    "name": "5-Standard+orig-skip+SwiGLU",
+    "seed": 456,
+    "params": 105020,
+    "acc": 15.9912109375,
+    "loss": 3.221290349960327,
+    "ppl": 25.060436060133487,
+    "time": 7.542230606079102,
+    "type": "ablation"
+  },
+  {
+    "name": "HeLuo XL",
+    "seed": 42,
+    "params": 1711199,
+    "acc": 17.8466796875,
+    "loss": 3.1290371417999268,
+    "ppl": 22.85196574345424,
+    "time": 16.09671401977539,
+    "type": "xl"
+  },
+  {
+    "name": "Standard XL",
+    "seed": 42,
+    "params": 1421663,
+    "acc": 15.185546875,
+    "loss": 3.0929114818573,
+    "ppl": 22.041157076871393,
+    "time": 17.246809720993042,
+    "type": "xl"
+  },
+  {
+    "name": "HeLuo XL",
+    "seed": 123,
+    "params": 1711199,
+    "acc": 15.283203125,
+    "loss": 3.173602342605591,
+    "ppl": 23.893401730655093,
+    "time": 16.105518102645874,
+    "type": "xl"
+  },
+  {
+    "name": "Standard XL",
+    "seed": 123,
+    "params": 1421663,
+    "acc": 14.501953125,
+    "loss": 3.1398963928222656,
+    "ppl": 23.101473256281537,
+    "time": 17.369426250457764,
+    "type": "xl"
+  },
+  {
+    "name": "HeLuo XL",
+    "seed": 456,
+    "params": 1711199,
+    "acc": 14.1357421875,
+    "loss": 3.233989715576172,
+    "ppl": 25.380717078628297,
+    "time": 16.91936683654785,
+    "type": "xl"
+  },
+  {
+    "name": "Standard XL",
+    "seed": 456,
+    "params": 1421663,
+    "acc": 16.357421875,
+    "loss": 3.146674394607544,
+    "ppl": 23.258586940169895,
+    "time": 17.284034729003906,
+    "type": "xl"
+  }
+]

@@ -1,0 +1,196 @@
+[
+  {
+    "model": "Standard",
+    "scale": "S",
+    "seed": 42,
+    "params": 21148,
+    "acc": 15.9912109375,
+    "loss": 3.2107455730438232,
+    "time": 1.8106110095977783,
+    "type": "lm"
+  },
+  {
+    "model": "HeLuo-Light",
+    "scale": "S",
+    "seed": 42,
+    "params": 21084,
+    "acc": 15.3564453125,
+    "loss": 3.2550230026245117,
+    "time": 1.865452527999878,
+    "type": "lm"
+  },
+  {
+    "model": "Standard",
+    "scale": "S",
+    "seed": 123,
+    "params": 21148,
+    "acc": 17.08984375,
+    "loss": 3.1666202545166016,
+    "time": 1.7104058265686035,
+    "type": "lm"
+  },
+  {
+    "model": "HeLuo-Light",
+    "scale": "S",
+    "seed": 123,
+    "params": 21084,
+    "acc": 17.7734375,
+    "loss": 3.1783063411712646,
+    "time": 1.8804881572723389,
+    "type": "lm"
+  },
+  {
+    "model": "Standard",
+    "scale": "S",
+    "seed": 456,
+    "params": 21148,
+    "acc": 15.91796875,
+    "loss": 3.2148234844207764,
+    "time": 1.799905776977539,
+    "type": "lm"
+  },
+  {
+    "model": "HeLuo-Light",
+    "scale": "S",
+    "seed": 456,
+    "params": 21084,
+    "acc": 14.6728515625,
+    "loss": 3.247978687286377,
+    "time": 1.5710930824279785,
+    "type": "lm"
+  },
+  {
+    "model": "Standard",
+    "scale": "M",
+    "seed": 42,
+    "params": 96092,
+    "acc": 16.162109375,
+    "loss": 3.202094554901123,
+    "time": 5.377516508102417,
+    "type": "lm"
+  },
+  {
+    "model": "HeLuo-Light",
+    "scale": "M",
+    "seed": 42,
+    "params": 95708,
+    "acc": 18.896484375,
+    "loss": 3.203688859939575,
+    "time": 5.132342338562012,
+    "type": "lm"
+  },
+  {
+    "model": "Standard",
+    "scale": "M",
+    "seed": 123,
+    "params": 96092,
+    "acc": 15.6494140625,
+    "loss": 3.283910036087036,
+    "time": 6.870852947235107,
+    "type": "lm"
+  },
+  {
+    "model": "HeLuo-Light",
+    "scale": "M",
+    "seed": 123,
+    "params": 95708,
+    "acc": 14.6484375,
+    "loss": 3.3061470985412598,
+    "time": 5.865945816040039,
+    "type": "lm"
+  },
+  {
+    "model": "Standard",
+    "scale": "M",
+    "seed": 456,
+    "params": 96092,
+    "acc": 15.8447265625,
+    "loss": 3.199260711669922,
+    "time": 7.156975269317627,
+    "type": "lm"
+  },
+  {
+    "model": "HeLuo-Light",
+    "scale": "M",
+    "seed": 456,
+    "params": 95708,
+    "acc": 17.5048828125,
+    "loss": 3.275043249130249,
+    "time": 5.37169885635376,
+    "type": "lm"
+  },
+  {
+    "model": "Standard",
+    "scale": "L",
+    "seed": 42,
+    "params": 341183,
+    "acc": 16.3330078125,
+    "loss": 3.123119592666626,
+    "time": 14.443176984786987,
+    "type": "lm"
+  },
+  {
+    "model": "HeLuo-Light",
+    "scale": "L",
+    "seed": 42,
+    "params": 340031,
+    "acc": 14.306640625,
+    "loss": 3.2010304927825928,
+    "time": 13.343313932418823,
+    "type": "lm"
+  },
+  {
+    "model": "Standard",
+    "scale": "L",
+    "seed": 123,
+    "params": 341183,
+    "acc": 16.3330078125,
+    "loss": 3.115885019302368,
+    "time": 15.17945909500122,
+    "type": "lm"
+  },
+  {
+    "model": "HeLuo-Light",
+    "scale": "L",
+    "seed": 123,
+    "params": 340031,
+    "acc": 15.087890625,
+    "loss": 3.194345235824585,
+    "time": 14.272698640823364,
+    "type": "lm"
+  },
+  {
+    "model": "Standard",
+    "scale": "L",
+    "seed": 456,
+    "params": 341183,
+    "acc": 14.599609375,
+    "loss": 3.162848949432373,
+    "time": 15.061019659042358,
+    "type": "lm"
+  },
+  {
+    "model": "HeLuo-Light",
+    "scale": "L",
+    "seed": 456,
+    "params": 340031,
+    "acc": 17.87109375,
+    "loss": 3.08406400680542,
+    "time": 14.199503660202026,
+    "type": "lm"
+  },
+  {
+    "model": "Standard",
+    "params": 90578,
+    "acc": 55.1605504587156,
+    "time": 25.93682885169983,
+    "type": "sst2"
+  },
+  {
+    "model": "HeLuo-Light",
+    "params": 90194,
+    "acc": 57.3394495412844,
+    "time": 23.729374170303345,
+    "type": "sst2"
+  }
+]

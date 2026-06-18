@@ -1,0 +1,201 @@
+nohup: ignoring input
+
+============================================================
+Phase 1: XL + Ablation
+Device: cuda NVIDIA GeForce RTX 5090
+============================================================
+
+##################################################
+ABLATION STUDY
+##################################################
+
+--- Seed 42 ---
+
+[1-Standard (normed-skip, GELU)] params=96,092
+  step   100/500|loss=3.2062|acc=17.5%|0.017s/step
+  step   200/500|loss=3.2470|acc=16.2%|0.015s/step
+  step   300/500|loss=3.1614|acc=19.8%|0.015s/step
+  step   400/500|loss=3.2052|acc=17.5%|0.015s/step
+  step   500/500|loss=3.2872|acc=16.1%|0.015s/step
+>> acc=15.7% loss=3.2812 [8s]
+
+[2-HeLuo (orig-skip, SwiGLU)] params=104,636
+  step   100/500|loss=3.2468|acc=14.7%|0.014s/step
+  step   200/500|loss=3.1915|acc=15.9%|0.014s/step
+  step   300/500|loss=3.3055|acc=14.5%|0.014s/step
+  step   400/500|loss=3.2324|acc=16.4%|0.014s/step
+  step   500/500|loss=3.3442|acc=12.9%|0.014s/step
+>> acc=16.1% loss=3.2512 [7s]
+
+[3-HeLuo+GELU (orig-skip, GELU)] params=95,708
+  step   100/500|loss=3.1700|acc=19.6%|0.013s/step
+  step   200/500|loss=3.2341|acc=17.8%|0.013s/step
+  step   300/500|loss=3.2074|acc=17.6%|0.014s/step
+  step   400/500|loss=3.2314|acc=17.9%|0.014s/step
+  step   500/500|loss=3.2122|acc=16.8%|0.014s/step
+>> acc=17.2% loss=3.2452 [7s]
+
+[4-Standard+SwiGLU (normed-skip)] params=105,020
+  step   100/500|loss=3.2956|acc=15.7%|0.015s/step
+  step   200/500|loss=3.2225|acc=17.7%|0.016s/step
+  step   300/500|loss=3.2633|acc=14.0%|0.016s/step
+  step   400/500|loss=3.1817|acc=19.6%|0.015s/step
+  step   500/500|loss=3.2371|acc=17.9%|0.016s/step
+>> acc=15.4% loss=3.2390 [8s]
+
+[5-Standard+orig-skip+SwiGLU] params=105,020
+  step   100/500|loss=3.1436|acc=19.2%|0.015s/step
+  step   200/500|loss=3.2328|acc=16.8%|0.014s/step
+  step   300/500|loss=3.3229|acc=16.9%|0.015s/step
+  step   400/500|loss=3.2974|acc=14.4%|0.015s/step
+  step   500/500|loss=3.2568|acc=18.0%|0.015s/step
+>> acc=14.6% loss=3.2901 [8s]
+
+--- Seed 123 ---
+
+[1-Standard (normed-skip, GELU)] params=96,092
+  step   100/500|loss=3.1966|acc=17.1%|0.014s/step
+  step   200/500|loss=3.3126|acc=13.8%|0.014s/step
+  step   300/500|loss=3.2578|acc=16.2%|0.014s/step
+  step   400/500|loss=3.2462|acc=15.1%|0.015s/step
+  step   500/500|loss=3.1377|acc=18.5%|0.015s/step
+>> acc=14.8% loss=3.2686 [7s]
+
+[2-HeLuo (orig-skip, SwiGLU)] params=104,636
+  step   100/500|loss=3.2871|acc=14.0%|0.015s/step
+  step   200/500|loss=3.2960|acc=16.4%|0.015s/step
+  step   300/500|loss=3.1878|acc=18.6%|0.015s/step
+  step   400/500|loss=3.3489|acc=14.1%|0.015s/step
+  step   500/500|loss=3.2938|acc=14.7%|0.015s/step
+>> acc=19.8% loss=3.2149 [7s]
+
+[3-HeLuo+GELU (orig-skip, GELU)] params=95,708
+  step   100/500|loss=3.2326|acc=15.4%|0.011s/step
+  step   200/500|loss=3.2449|acc=17.7%|0.011s/step
+  step   300/500|loss=3.2874|acc=15.4%|0.012s/step
+  step   400/500|loss=3.2319|acc=16.3%|0.012s/step
+  step   500/500|loss=3.2230|acc=18.5%|0.011s/step
+>> acc=17.7% loss=3.2511 [6s]
+
+[4-Standard+SwiGLU (normed-skip)] params=105,020
+  step   100/500|loss=3.2043|acc=16.3%|0.015s/step
+  step   200/500|loss=3.2494|acc=15.1%|0.015s/step
+  step   300/500|loss=3.1862|acc=16.1%|0.015s/step
+  step   400/500|loss=3.2287|acc=18.3%|0.015s/step
+  step   500/500|loss=3.2671|acc=14.8%|0.015s/step
+>> acc=15.7% loss=3.2764 [8s]
+
+[5-Standard+orig-skip+SwiGLU] params=105,020
+  step   100/500|loss=3.2427|acc=15.5%|0.017s/step
+  step   200/500|loss=3.2840|acc=15.8%|0.017s/step
+  step   300/500|loss=3.2537|acc=18.0%|0.017s/step
+  step   400/500|loss=3.2910|acc=15.0%|0.017s/step
+  step   500/500|loss=3.2376|acc=18.2%|0.017s/step
+>> acc=14.7% loss=3.2851 [8s]
+
+--- Seed 456 ---
+
+[1-Standard (normed-skip, GELU)] params=96,092
+  step   100/500|loss=3.2093|acc=18.1%|0.013s/step
+  step   200/500|loss=3.1992|acc=17.1%|0.013s/step
+  step   300/500|loss=3.1551|acc=17.9%|0.012s/step
+  step   400/500|loss=3.2943|acc=16.0%|0.012s/step
+  step   500/500|loss=3.1954|acc=15.3%|0.013s/step
+>> acc=17.3% loss=3.2505 [7s]
+
+[2-HeLuo (orig-skip, SwiGLU)] params=104,636
+  step   100/500|loss=3.2607|acc=14.3%|0.016s/step
+  step   200/500|loss=3.2471|acc=16.6%|0.015s/step
+  step   300/500|loss=3.3144|acc=17.9%|0.015s/step
+  step   400/500|loss=3.2329|acc=17.1%|0.015s/step
+  step   500/500|loss=3.2903|acc=16.5%|0.015s/step
+>> acc=16.0% loss=3.2551 [8s]
+
+[3-HeLuo+GELU (orig-skip, GELU)] params=95,708
+  step   100/500|loss=3.2565|acc=14.9%|0.013s/step
+  step   200/500|loss=3.2101|acc=16.1%|0.014s/step
+  step   300/500|loss=3.2657|acc=16.5%|0.014s/step
+  step   400/500|loss=3.2535|acc=16.6%|0.014s/step
+  step   500/500|loss=3.2059|acc=16.5%|0.013s/step
+>> acc=17.1% loss=3.1992 [7s]
+
+[4-Standard+SwiGLU (normed-skip)] params=105,020
+  step   100/500|loss=3.2111|acc=18.1%|0.011s/step
+  step   200/500|loss=3.2481|acc=17.2%|0.013s/step
+  step   300/500|loss=3.1684|acc=18.6%|0.012s/step
+  step   400/500|loss=3.2682|acc=16.4%|0.013s/step
+  step   500/500|loss=3.2489|acc=14.2%|0.013s/step
+>> acc=18.0% loss=3.1889 [7s]
+
+[5-Standard+orig-skip+SwiGLU] params=105,020
+  step   100/500|loss=3.2119|acc=15.6%|0.016s/step
+  step   200/500|loss=3.2991|acc=14.2%|0.016s/step
+  step   300/500|loss=3.2304|acc=17.2%|0.016s/step
+  step   400/500|loss=3.2371|acc=15.9%|0.016s/step
+  step   500/500|loss=3.1910|acc=17.0%|0.015s/step
+>> acc=16.0% loss=3.2213 [8s]
+
+──────────────────────────────────────────────────
+Ablation (3-seed avg)
+──────────────────────────────────────────────────
+  1-Standard (normed-skip, GELU)     : 16.0% [14.8-17.3]
+  2-HeLuo (orig-skip, SwiGLU)        : 17.3% [16.0-19.8]
+  3-HeLuo+GELU (orig-skip, GELU)     : 17.4% [17.1-17.7]
+  4-Standard+SwiGLU (normed-skip)    : 16.4% [15.4-18.0]
+  5-Standard+orig-skip+SwiGLU        : 15.1% [14.6-16.0]
+
+
+##################################################
+XL SCALE (d=192, 4 layers)
+##################################################
+
+[HeLuo XL seed=42] params=1,711,199
+  step   160/800|loss=3.2406|acc=15.6%|0.021s/step
+  step   320/800|loss=3.1767|acc=18.4%|0.020s/step
+  step   480/800|loss=3.2628|acc=14.9%|0.020s/step
+  step   640/800|loss=3.2672|acc=14.6%|0.021s/step
+  step   800/800|loss=3.1400|acc=16.3%|0.020s/step
+>> acc=17.8% loss=3.1290 [16s]
+
+[Standard XL seed=42] params=1,421,663 (batch=16)
+  step   160/800|loss=3.1556|acc=17.5%|0.021s/step
+  step   320/800|loss=3.1634|acc=15.3%|0.021s/step
+  step   480/800|loss=3.0967|acc=14.7%|0.021s/step
+  step   640/800|loss=3.1693|acc=12.7%|0.021s/step
+  step   800/800|loss=3.1596|acc=13.4%|0.022s/step
+>> acc=15.2% loss=3.0929 [17s]
+
+[HeLuo XL seed=123] params=1,711,199
+  step   160/800|loss=3.2931|acc=17.4%|0.021s/step
+  step   320/800|loss=3.1764|acc=15.3%|0.021s/step
+  step   480/800|loss=3.1544|acc=15.6%|0.021s/step
+  step   640/800|loss=3.1812|acc=16.8%|0.020s/step
+  step   800/800|loss=3.2622|acc=13.7%|0.020s/step
+>> acc=15.3% loss=3.1736 [16s]
+
+[Standard XL seed=123] params=1,421,663 (batch=16)
+  step   160/800|loss=3.1588|acc=17.2%|0.021s/step
+  step   320/800|loss=3.1667|acc=17.0%|0.022s/step
+  step   480/800|loss=3.1856|acc=16.9%|0.022s/step
+  step   640/800|loss=3.1384|acc=14.2%|0.022s/step
+  step   800/800|loss=3.1369|acc=13.7%|0.022s/step
+>> acc=14.5% loss=3.1399 [17s]
+
+[HeLuo XL seed=456] params=1,711,199
+  step   160/800|loss=3.2564|acc=15.3%|0.021s/step
+  step   320/800|loss=3.2336|acc=12.8%|0.021s/step
+  step   480/800|loss=3.1869|acc=14.6%|0.021s/step
+  step   640/800|loss=3.2057|acc=15.4%|0.021s/step
+  step   800/800|loss=3.1578|acc=18.0%|0.021s/step
+>> acc=14.1% loss=3.2340 [17s]
+
+[Standard XL seed=456] params=1,421,663 (batch=16)
+  step   160/800|loss=3.2400|acc=11.8%|0.021s/step
+  step   320/800|loss=3.2027|acc=13.7%|0.021s/step
+  step   480/800|loss=3.2622|acc=15.9%|0.021s/step
+  step   640/800|loss=3.3340|acc=14.3%|0.021s/step
+  step   800/800|loss=3.1817|acc=13.0%|0.022s/step
+>> acc=16.4% loss=3.1467 [17s]
+
+Results -> xl_ablation_results.json
+============================================================
