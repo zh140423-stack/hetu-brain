@@ -17,22 +17,27 @@ MCP tools 暴露:
   he_track    — 查看 token 跟踪统计
 """
 
-import json, sys, os, time, uuid
+import json, sys, os, time, uuid, contextlib
 from datetime import datetime
 from typing import Any
 
 # 引入核心大脑模块
 BRAIN_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BRAIN_DIR)
-from brain import (
-    route as brain_route,
-    recall as brain_recall,
-    memorize as brain_memorize,
-    status as brain_status,
-    DIRECTION_NAMES, TRIGRAMS,
-    load_memory, save_memory,
-    _load_strategies, _save_strategies,
-)
+# 引入核心大脑模块
+# 注: 用 contextlib 抑制 jieba 的 stdout 输出（会干扰 MCP 协议）
+BRAIN_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BRAIN_DIR)
+with contextlib.redirect_stdout(open(os.devnull, "w")):
+    from brain import (
+        route as brain_route,
+        recall as brain_recall,
+        memorize as brain_memorize,
+        status as brain_status,
+        DIRECTION_NAMES, TRIGRAMS,
+        load_memory, save_memory,
+        _load_strategies, _save_strategies,
+    )
 
 # ==================== Usage Tracking ====================
 
