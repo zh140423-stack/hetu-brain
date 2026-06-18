@@ -200,11 +200,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -266,11 +290,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -332,11 +380,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -398,11 +470,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -464,11 +560,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -530,11 +650,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -596,11 +740,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -662,11 +830,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -728,11 +920,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -794,11 +1010,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -860,11 +1100,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -926,11 +1190,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -992,11 +1280,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -1058,11 +1370,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -1124,11 +1460,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -1190,11 +1550,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -1256,11 +1640,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -1322,11 +1730,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -1388,11 +1820,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -1454,11 +1910,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -1520,11 +2000,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -1586,11 +2090,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
@@ -1652,11 +2180,35 @@ def route(problem: str, context: str = "") -> dict:
         for name, desc in DESCS.items():
             d_vec = emb.vector(desc)
             d_words = set(d_vec.keys())
-            shared = q_words & d_words
-            dot = sum(q_vec[w] * d_vec.get(w, 0) for w in shared)
+            # 同义词扩展
+            SYNONYM_MAP = {
+                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
+                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
+                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
+                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
+                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
+                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
+                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
+                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
+                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
+                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
+                "要点":["要点","重点","核心","关键","精华"],
+                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
+                "调试":["调试","debug","排查","定位","追踪"],
+            }
+            # 扩展查询词
+            expanded_q = set(q_vec.keys())
+            for w in list(q_vec.keys()):
+                if w in SYNONYM_MAP:
+                    for s in SYNONYM_MAP[w]:
+                        expanded_q.add(s)
+            shared = expanded_q & d_words
+            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
             d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
+            # 余弦用原始向量
             cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            coverage = len(shared) / max(len(q_words), 1)
+            # 覆盖率用扩展后的词集
+            coverage = len(shared) / max(len(expanded_q), 1)
             density = len(shared) / max(len(d_words), 1)
             score = coverage * 0.55 + cosine * 0.30 + density * 0.15
             if score > best_score:
