@@ -18,3 +18,8 @@ run_all_checks.sh
 start_dashboard.sh
 one_key_check.command
 hetu_brain/memory/*.json
+/*/customer_portal.py
+/*/trial_landing.py
+/*/dashboard_*.py
+/*/api_server_v2.py
+/*/bench_*.py
