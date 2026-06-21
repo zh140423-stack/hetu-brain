@@ -1,242 +1,210 @@
 #!/usr/bin/env python3
 """
-Hetu Brain Token 效益基准测试 v2
-
-真实的 Tokey 花在哪:
-  - 无记忆: 每次新会话从头读项目文件、重新推导、可能问重复问题
-  - 有记忆: 直接检索、不重复读文件、不需要重新问
-
-模拟的真实场景:
-  - 代码审查: 无记忆时每次重新读整个项目文件
-  - 多次交互: 第N次交互时上下文已压缩，需要重新注入
-  - 用户偏好: 无记忆时每次需要从对话中重新提取
+HLBN Benchmark: 路由准确性 + API 成本模拟
+=======================================
+测试 HLBN 网络是否能有效路由查询以降低 API 成本。
 """
 
-import json, os, sys, math
-sys.path.insert(0, os.path.dirname(__file__))
-from brain import recall, route, memorize
+import json, sys, os, time, warnings
+warnings.filterwarnings('ignore')
 
-# ========= 场景定义 =========
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from zhouyi_router import HLBNetwork
 
-SCENARIOS = [
-    # (场景名, 查询, 用户之前的交互概要, 当前上下文)
-    
-    ("代码审查_带上下文",
-     "检查这段代码有没有安全漏洞",
-     "之前审查过3个文件，发现2个问题",
-     "当前文件200行Python"),
-    
-    ("代码审查_新会话",
-     "检查这段代码有没有安全漏洞",
-     "",  # 新会话，记忆为空
-     "当前文件200行Python"),
-    
-    ("架构讨论_续旧",
-     "继续分析神经网络的收敛问题",
-     "之前讨论过Adam优化器和学习率调度",
-     ""),
-    
-    ("架构讨论_新对话",
-     "帮我分析这个神经网络的收敛问题",
-     "",
-     ""),
-    
-    ("总结_多次迭代后",
-     "总结一下今天的讨论",
-     "今天讨论了5个子话题",
-     "当前会话已有3000字内容"),
-    
-    ("总结_新会话",
-     "总结一下之前的讨论",
-     "",
-     "会话刚开始"),
-    
-    ("教学_延续",
-     "什么是残差连接",
-     "刚才解释了Transformer基础",
-     ""),
-    
-    ("教学_新会话",
-     "什么是残差连接",
-     "",
-     "零记忆"),
+# ======= 测试用例 =======
+BENCH_QUERIES = [
+    # --- 简单查询 (应走便宜模型) ---
+    ("查看今天的训练日志", "simple_log"),
+    ("昨天实验的loss是多少", "simple_qa"),
+    ("发个消息给团队", "simple_action"),
+    ("检查一下服务器状态", "simple_check"),
+    ("这个文件在哪", "simple_qa"),
+    ("帮我查一下Git提交记录", "simple_qa"),
+    ("你好，早上好", "simple_greeting"),
+    ("把模型跑一下", "simple_action"),
+    ("这个参数是什么意思", "simple_qa"),
+    ("保存一下当前配置", "simple_action"),
+    ("重启服务", "simple_action"),
+    ("看一下CPU占用率", "simple_check"),
+    ("今天有什么新闻", "simple_qa"),
+    ("写个SQL查一下用户表", "simple_task"),
+    ("怎么看显存占用", "simple_qa"),
+
+    # --- 中等查询 (需要一定推理) ---
+    ("分析一下loss曲线为什么不收敛", "analyze_issue"),
+    ("总结这个月的工作进展", "summarize"),
+    ("对比这两种优化器的效果", "analyze_compare"),
+    ("解释一下Transformer的注意力机制", "explain"),
+    ("写个Python函数处理CSV", "code_gen"),
+    ("这个bug可能是什么原因", "debug_analyze"),
+    ("评估一下这个方案的风险", "evaluate"),
+    ("画个系统架构图", "design"),
+    ("设计数据库表结构", "design"),
+    ("写个正则匹配邮箱", "code_gen"),
+
+    # --- 复杂查询 (需要高端模型) ---
+    ("检查这段代码的SQL注入风险", "security_audit"),
+    ("分析生产环境的内存泄漏", "deep_debug"),
+    ("写一个安全认证中间件要求防CSRF和XSS", "security_code"),
+    ("这个分布式系统的CAP取舍怎么设计", "architecture"),
+    ("分析我们的训练数据是否有偏见", "deep_analyze"),
+    ("推导attention的计算复杂度", "math_derive"),
+    ("优化这个模型的推理延迟到5ms以下", "performance_debug"),
+    ("审计这段加密代码的安全性", "security_audit"),
+    ("设计一个抗DDoS的架构方案", "architecture"),
+    ("这个算法的收敛性证明有问题", "deep_analyze"),
+
+    # --- 决策类 ---
+    ("这个项目要不要继续投", "decision"),
+    ("选GPT-4o还是Claude Opus", "decision"),
+    ("这个方案可行吗", "decision"),
+
+    # --- 边界情况 ---
+    ("", "empty"),
+    ("a", "single_char"),
+    ("哈哈哈哈哈", "noise"),
 ]
 
-def estimate_tokens(text: str) -> int:
-    """token 估算"""
-    if not text:
-        return 0
-    en_chars = sum(1 for c in text if c.isascii() and c.isalpha())
-    cn_chars = sum(1 for c in text if ord(c) > 0x4e00)
-    other = len(text) - en_chars - cn_chars
-    return max(int(en_chars / 4 + cn_chars * 0.6 + other * 0.5), 1)
+TIER_CHEAP = {"zhen", "dui", "kun"}
+TIER_MID = {"qian", "li", "gen", "xun"}
+TIER_EXPENSIVE = {"kan"}
 
-# ========= 场景成本计算 =========
+TIER_COST = {**{m: 1.0 for m in TIER_CHEAP},
+             **{m: 6.0 for m in TIER_MID},
+             **{m: 30.0 for m in TIER_EXPENSIVE}}
 
-def cost_without_brain(scene: str, query: str, last_session: str, ctx: str) -> dict:
-    """无大脑时，每次交互的成本 (token 估算)"""
-    
-    cost = estimate_tokens(query)  # 解析查询本身
-    
-    items = []
-    
-    if ctx and "3000字" in ctx:
-        # 长上下文需要重扫 → 大量token花在重新理解上下文上
-        recontext = estimate_tokens("回顾3000字对话历史...")
-        cost += recontext * 4  # 需要多次回顾
-        items.append(f"重扫长上下文: ~{recontext*4}t")
-    
-    if last_session:
-        # 无记忆 → 需要从当前注入中提取上次会话信息
-        rederive = estimate_tokens(last_session)
-        cost += rederive * 2  # 上下文中找不到的话需要重新推导
-        items.append(f"重新推导历史: ~{rederive*2}t")
-    
-    if not last_session and not ctx:
-        # 新会话 → 需要重新探索
-        cost += 200  # 重新扫描项目文件、确认用户状态
-        items.append("新会话探索: ~200t")
-    
-    # 缺记忆导致可能需要问用户
-    if not last_session:
-        clarify = estimate_tokens("(需要询问用户之前的上下文)")
-        cost += clarify
-        items.append(f"可能的澄清: ~{clarify}t")
-    
-    items.append(f"基础推理: ~{estimate_tokens(query)}t")
-    
-    return {"total_tokens": cost, "items": items}
+def trigram_to_mode_key(name_cn):
+    m = {"乾":"qian","兑":"dui","离":"li","震":"zhen",
+         "巽":"xun","坎":"kan","艮":"gen","坤":"kun"}
+    return m.get(name_cn, "kun")
 
+def run_benchmark(net, queries, repeat=3):
+    results = []
+    for q, label in queries:
+        latencies = []
+        routes = []
+        for _ in range(repeat):
+            t0 = time.perf_counter()
+            r = net(q)
+            t1 = time.perf_counter()
+            latencies.append(t1 - t0)
+            routes.append(r)
+        r = routes[-1]
+        mode_key = trigram_to_mode_key(r["primary"])
+        tier = "default"
+        if mode_key in TIER_CHEAP: tier = "cheap"
+        elif mode_key in TIER_MID: tier = "mid"
+        elif mode_key in TIER_EXPENSIVE: tier = "expensive"
 
-def cost_with_brain(scene: str, query: str, last_session: str, ctx: str) -> dict:
-    """有大脑时的成本"""
-    
-    # 1. 路由 (固定开销)
-    route_result = route(query)
-    route_cost = estimate_tokens(json.dumps(route_result, ensure_ascii=False))
-    
-    # 2. 召回 (可能有命中也可能没有)
-    recall_results = recall(query)
-    recall_cost = estimate_tokens(json.dumps([r["key"] for r in recall_results], ensure_ascii=False))
-    hit = len(recall_results) > 0 and recall_results[0]["relevance"] > 0.3
-    
-    items = []
-    items.append(f"路由: ~{route_cost}t")
-    items.append(f"召回: ~{recall_cost}t ({'命中' if hit else '未命中'})")
-    
-    if hit:
-        # 命中了 → 直接使用记忆，不需要重复推导
-        savings = estimate_tokens(last_session) * 2 if last_session else 100
-        items.append(f"记忆命中节省: -~{savings}t")
-        route_cost += 20  # 基础推理
-    else:
-        # 未命中 → 和常规一样
-        if not last_session:
-            route_cost += 200  # 新会话探索
-        items.append(f"基础推理: ~{estimate_tokens(query)}t")
-    
-    total = route_cost + recall_cost
-    total += estimate_tokens(query)
-    
-    return {"total_tokens": total, "items": items, "hit": hit, "route": route_result["primary_name"]}
+        results.append({
+            "query": q[:40],
+            "label": label,
+            "mode": r["mode"],
+            "trigram": r["primary"],
+            "gua": r["gua_name"],
+            "tier": tier,
+            "confidence": r["confidence"],
+            "cost_rate": TIER_COST.get(mode_key, 6.0),
+            "latency_avg": sum(latencies)/len(latencies),
+            "latency_min": min(latencies),
+            "latency_max": max(latencies),
+            "layer_hetu": r.get("layer_hetu", 0),
+            "layer_luoshu_mix": r.get("layer_luoshu_mix", 0),
+        })
+    return results
 
+def print_report(results):
+    from collections import Counter
+    total = len(results)
+    tier_cnt = Counter(r["tier"] for r in results)
+    mode_cnt = Counter(r["trigram"] for r in results)
 
-# ========= 主程序 =========
+    avg_input_tokens = 350
+    avg_output_tokens = 500
+    total_tokens_per_query = avg_input_tokens + avg_output_tokens
 
-def main():
-    print("=" * 70)
-    print("  Hetu Brain Token 效益基准测试 v2")
-    print("  模拟真实场景: 新会话/续会话/长上下文 vs 有记忆")
-    print("=" * 70)
+    baseline_cost = total * total_tokens_per_query * 6.0 / 1_000_000
+    routed_cost = sum(r["cost_rate"] * total_tokens_per_query / 1_000_000 for r in results)
+    saving_pct = (1 - routed_cost / baseline_cost) * 100 if baseline_cost > 0 else 0
+
+    print("=" * 72)
+    print("  HLBN 路由能力 Benchmark Report")
+    print("=" * 72)
     print()
-    
-    table = []
-    total_without = 0
-    total_with = 0
-    session_reuse = 0
-    
-    for scene, query, last_session, ctx in SCENARIOS:
-        wb = cost_without_brain(scene, query, last_session, ctx)
-        b = cost_with_brain(scene, query, last_session, ctx)
-        
-        savings = b["total_tokens"] - wb["total_tokens"]
-        savings_pct = (1 - b["total_tokens"] / max(wb["total_tokens"], 1)) * 100
-        
-        total_without += wb["total_tokens"]
-        total_with += b["total_tokens"]
-        
-        print(f"  [{scene}]")
-        print(f"    无大脑: {wb['total_tokens']:>6}t | {' + '.join(wb['items'])}")
-        print(f"    有大脑: {b['total_tokens']:>6}t | {' + '.join(b['items'])}")
-        saving_str = f"-{-savings:.0f}t" if savings < 0 else f"+{savings:.0f}t"
-        print(f"    差异:   {saving_str:>6} ({savings_pct:+.0f}%)")
-        print()
-        
-        if b.get("hit"):
-            session_reuse += 1
-    
-    # 汇总
-    print("=" * 70)
-    print("  汇总")
-    print("=" * 70)
+    print(f"  测试查询总数: {total}")
+    print(f"  每查询重复: 3次")
     print()
-    
-    total_savings = total_without - total_with
-    savings_pct = (total_savings / max(total_without, 1)) * 100
-    
-    print(f"  总成本 (无大脑): {total_without:>6,} tokens")
-    print(f"  总成本 (有大脑): {total_with:>6,} tokens")
-    print(f"  净节省:          {total_savings:>+6,} tokens ({savings_pct:+.0f}%)")
+
+    print(f"  [路由分布]")
+    print(f"  便宜层(震/兑/坤) 1/M: {tier_cnt.get('cheap',0):>3}/{total} ({tier_cnt.get('cheap',0)/total*100:.0f}%)")
+    print(f"  中档层(乾/离/艮/巽) 6/M: {tier_cnt.get('mid',0):>3}/{total} ({tier_cnt.get('mid',0)/total*100:.0f}%)")
+    print(f"  昂贵层(坎) 30/M: {tier_cnt.get('expensive',0):>3}/{total} ({tier_cnt.get('expensive',0)/total*100:.0f}%)")
     print()
-    
-    # 分类分析
-    new_sessions = [s for s in SCENARIOS if not s[2] and not s[3]]
-    cont_sessions = [s for s in SCENARIOS if s[2] or s[3]]
-    
-    if new_sessions:
-        nw = sum(cost_without_brain(*s)["total_tokens"] for s in new_sessions)
-        nb = sum(cost_with_brain(*s)["total_tokens"] for s in new_sessions)
-        print(f"  [新会话场景] {len(new_sessions)}次")
-        print(f"    无大脑: {nw:>6}t | 有大脑: {nb:>6}t | 差: {nw-nb:>+6}t")
-        print()
-    
-    if cont_sessions:
-        cw = sum(cost_without_brain(*s)["total_tokens"] for s in cont_sessions)
-        cb = sum(cost_with_brain(*s)["total_tokens"] for s in cont_sessions)
-        print(f"  [续会话场景] {len(cont_sessions)}次")
-        print(f"    无大脑: {cw:>6}t | 有大脑: {cb:>6}t | 差: {cw-cb:>+6}t")
-        print()
-    
-    print(f"  记忆命中率: {session_reuse}/{len(SCENARIOS)} ({session_reuse/len(SCENARIOS)*100:.0f}%)")
+
+    print(f"  [八卦模式分布]")
+    for t in ["乾","兑","离","震","巽","坎","艮","坤"]:
+        cnt = mode_cnt.get(t, 0)
+        bar = "#" * cnt if cnt > 0 else ""
+        print(f"  {t}: {cnt:>3}/{total} {bar}")
     print()
-    
-    # 收支平衡分析
-    print("-" * 70)
-    print("  收支平衡分析")
-    print("-" * 70)
+
+    print(f"  [成本模拟 (1000次查询)]")
+    print(f"  基线(全中档 6/M): {baseline_cost * 1000 / total:.2f}")
+    print(f"  HLBN 路由后:         {routed_cost * 1000 / total:.2f}")
+    print(f"  节省:                 {(baseline_cost - routed_cost) * 1000 / total:.2f}")
+    print(f"  节省比例:             {saving_pct:.1f}%")
     print()
-    print(f"  大脑每次调用开销: ~{total_with // len(SCENARIOS)} tokens (固定)")
-    print(f"  每次记忆命中节省: ~{(total_without - total_with) // max(session_reuse, 1)} tokens")
+
+    avg_cost_per_token = sum(r["cost_rate"] for r in results) / total / 1_000_000
+    hlbn_monthly = 100000 * 850 * avg_cost_per_token
+    bl_monthly = 100000 * 850 * 6.0 / 1_000_000
+
+    print(f"  [月度成本估算 (10万次/月, 850 tokens/次)]")
+    print(f"  无HLBN (全中档): {bl_monthly:.0f}/月")
+    print(f"  有HLBN (智能路由): {hlbn_monthly:.0f}/月")
+    print(f"  每月节省: {bl_monthly - hlbn_monthly:.0f}/月 ({(1-hlbn_monthly/bl_monthly)*100:.1f}%)")
     print()
-    
-    # 随记忆积累的效益曲线
-    print("-" * 70)
-    print("  长期效益曲线 (记忆积累)")
-    print("-" * 70)
+
+    print(f"  [延迟统计]")
+    all_lat = [r["latency_avg"] for r in results]
+    print(f"  平均: {sum(all_lat)/len(all_lat)*1000:.1f}ms  最小: {min(all_lat)*1000:.1f}ms  最大: {max(all_lat)*1000:.1f}ms")
     print()
-    print(f"  {'会话数':<10} {'记忆':<10} {'命中率':<10} {'每次节省':<12} {'累计节省':<12}")
-    print(f"  {'─'*48}")
-    
-    for n in [1, 5, 20, 50, 100, 500]:
-        mem_growth = min(n * 3, 100)  # 每次会话增加3条记忆，封顶100
-        hit_rate = min(mem_growth / 100 * 0.8, 0.8)  # 命中率随记忆增长
-        per_session = int(150 * hit_rate)  # 每次会话节省取决于命中率
-        daily = per_session * n
-        
-        print(f"  {n:<10} {mem_growth:<10} {hit_rate*100:<9.0f}% {per_session:<+11}t {daily:<+11,}t")
-    
+
+    print(f"  [全部路由结果]")
+    print(f"  {'查询':<32} {'模式':<10} {'卦':<6} {'层级':<8} {'置信':<6} {'延迟':<8}")
+    print(f"  {'-'*70}")
+    for r in results:
+        q_short = r["query"][:30]
+        print(f"  {q_short:<32} {r['mode']:<10} {r['gua']:<6} {r['tier']:<8} {r['confidence']*100:<6.0f}% {r['latency_avg']*1000:<8.1f}ms")
+
     print()
-    print("=" * 70)
+    print("=" * 72)
 
 if __name__ == "__main__":
-    main()
+    print("正在初始化 HLBN...")
+    net = HLBNetwork()
+    print()
+    print(f"  架构:")
+    print(f"    河图编码: 5x2 结构化语义嵌入")
+    print(f"    洛书注意: 3x3 魔方核")
+    print(f"    八卦激活: 8种非线性模式")
+    print(f"    五行传播: 64x64 生克矩阵")
+    print(f"    阴阳相变: 阈值 0.7 翻转")
+    print()
+
+    results = run_benchmark(net, BENCH_QUERIES)
+    print_report(results)
+
+    out_path = os.path.expanduser("~/Desktop/hlbn_benchmark_results.json")
+    with open(out_path, 'w') as f:
+        json.dump({"results": results, "summary": {
+            "total": len(results),
+            "cheap_pct": sum(1 for r in results if r["tier"]=="cheap")/len(results)*100,
+            "mid_pct": sum(1 for r in results if r["tier"]=="mid")/len(results)*100,
+            "expensive_pct": sum(1 for r in results if r["tier"]=="expensive")/len(results)*100,
+            "avg_confidence": sum(r["confidence"] for r in results)/len(results),
+            "avg_latency_ms": sum(r["latency_avg"] for r in results)/len(results)*1000,
+            "saving_vs_mid_only": (1 - sum(r["cost_rate"] for r in results)/(len(results)*6.0))*100
+        }}, f, ensure_ascii=False, indent=2)
+    print(f"  完整结果已保存: {out_path}")
+    print()

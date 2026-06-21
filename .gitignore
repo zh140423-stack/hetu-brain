@@ -1,36 +1,20 @@
-# Python
 __pycache__/
-*.py[cod]
-*.egg-info/
-dist/
-build/
-
-# PyTorch
-checkpoints/
-*.pth
-*.pt
-
-# macOS
+*.pyc
 .DS_Store
-*.swp
-*.swo
-
-# IDE
-.vscode/
-.idea/
-
-# Logs
-logs/
-nohup.out
+*.tar.gz
+*.command
 *.log
-
-# Environment
-.env
-venv/
-.venv/
-
-# IDE/Editor config
-.arts/
-.codeartsdoer/
-*.arts
-*.codeartsdoer
+checkpoints/
+experiment_results/
+test_reports/
+.codex/
+A-省钱服务/
+B-平台对接/
+C-产品打磨/
+D-平台变现/
+deploy.sh
+comprehensive_test.py
+run_all_checks.sh
+start_dashboard.sh
+one_key_check.command
+hetu_brain/memory/*.json

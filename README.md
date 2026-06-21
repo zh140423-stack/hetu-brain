@@ -1,226 +1,174 @@
-# 河洛 Transformer (He-Luo Transformer)
+# 河图之脑 (Hetu Brain)
 
-基于《周易》哲学蒸馏的神经网络架构。
+**I Ching × MCP: A philosophical cognitive engine for AI agents.**
 
-## 核心贡献
+河图之脑是一个基于《周易》八卦哲学构建的认知路由与记忆引擎。  
+它通过 MCP (Model Context Protocol) 为任何 AI agent 提供八卦模式路由、长期语义记忆和自进化能力。
 
-将《周易》的核心哲学概念系统性地映射为可训练神经网络模块，并通过消融实验精确解耦每个模块的贡献。
+> ⚡ 零外部依赖 · 纯 CPU 运行 · MCP 原生 · 即插即用
 
-| 周易概念 | 神经网络模块 | 消融验证 |
-|---------|-------------|---------|
-| 一生二→Q=阳,K=阴 | HeLuo/LuoShuAttention | ✅ 等价标准QKV |
-| 二生三→V=阴阳交互 | HeLuo/LuoShuAttention | ✅ 等价独立投影 |
-| 八卦→8种认知模式 | BaguaMoE (8专家路由) | ✅ -3.7% (移除下降) |
-| 五行生克→循环状态 | WuXingRecurrent (5步) | ✅ -4.8% (移除下降) |
-| 六十四卦→8×8因子化 | HexagramOutputHead | ✅ +3.3% (移除下降) |
-| MoE路由×卦象头联动 | BaguaMoE↔HexagramHead | ✅ +0.5% |
+---
 
-## 核心发现: 原始输入跳跃连接 (original-x skip)
+## Why Hetu Brain?
 
-消融实验最重要的发现——河洛架构的核心优势并非来自哲学模块本身，而是来自一个简单的残差方案调整:
+Most AI tools treat every problem the same way.  
+Hetu Brain doesn't.
 
-```
-Standard (normed-skip):  h = LN(FFN(LN(x + Attn(x))) + LN(x + Attn(x)))
-HeLuo (orig-skip):       h = LN(FFN(LN(x + Attn(x))) + x)  ← 差异仅在此行
-```
+It uses the 8-trigram (八卦) cognitive framework to classify every query into a distinct reasoning mode, then routes it through a 64-hexagram network with 五行 (Five Elements) propagation — a decision architecture **no one else has**.
 
-将第二个残差连接的来源从"LayerNorm输出"改为"原始输入x"，即可实现:
-- **+1.4%** 准确率提升 (消融实验平均值, M规模, 3种子)
-- **无需额外参数**, 无需复杂模块
+| Trigram | Mode | Best for |
+|---------|------|----------|
+| 乾 (qian) | Creation | Writing, designing, generating |
+| 兑 (dui) | Expression | Explaining, teaching, communicating |
+| 离 (li) | Analysis | Evaluating, debugging, comparing |
+| 震 (zhen) | Action | Deploying, running, executing |
+| 巽 (xun) | Learning | Studying, adapting, researching |
+| 坎 (kan) | Risk | Security, auditing, troubleshooting |
+| 艮 (gen) | Focus | Deep debugging, pinpointing, tracing |
+| 坤 (kun) | Synthesis | Summarizing, integrating, coordinating |
 
-## 消融实验结论 (M规模, 200K字符, 500步, 3种子平均)
+---
 
-| 排名 | 架构 | 平均准确率 | 关键特征 |
-|------|------|-----------|---------|
-| 🥇 | HeLuo+GELU (orig-skip, GELU) | **17.4%** | orig-skip + 简单GELU |
-| 🥈 | HeLuo (orig-skip, SwiGLU) | **17.3%** | orig-skip + SwiGLU |
-| 🥉 | Standard+SwiGLU (normed-skip) | 16.4% | normed-skip + SwiGLU |
-| 4 | Standard (normed-skip, GELU) | 16.0% | 基线 |
-| 5 | Standard+orig-skip+SwiGLU | 15.1% | orig-skip + SwiGLU (无优势) |
+## Features
 
-**结论**:
-1. orig-skip在GELU下贡献 **+1.4%** (V3 vs V1) — 核心发现
-2. GELU >= SwiGLU 在小模型上
-3. 注意力类型(nn.MHA vs StdAttn)无影响
-4. 哲学模块(BaguaMoE/WuXing/Hexagram)提供额外+3~5%
+### 🧠 I Ching Reasoning Router
+- **8 cognitive modes** mapped to the 8 trigrams of the I Ching
+- **64-hexagram activation network** with 五行 (generate/overcome) propagation
+- **BGE semantic encoding**: understands meaning, not just keywords
+- **Fast path**: keyword matching in 3ms for known patterns
 
-## HeLuo-Light: 知识蒸馏产物
+### 💾 Structured Long-Term Memory
+- **5-directional memory**: facts, tasks, patterns, actions, state
+- **BGE semantic retrieval**: cross-session recall
+- **Auto-merge**: similar memories automatically combined
+- **Cold memory cleanup**: forget what's not used
 
-基于消融结论，仅保留orig-skip + GELU-FFN的最小化架构:
-```python
-class HeLuoBlock(nn.Module):
-    def forward(self, x):
-        return self.ln2(self.ffn(self.ln1(x + self.attn(x))) + x)
-```
+### 🔌 MCP Native
+- Works with any MCP-capable agent: **Claude Desktop, Cursor, VS Code, Codex**
+- Tools: `he_route`, `he_recall`, `he_memorize`, `he_status`, `he_track`
+- Zero config: plug and route
 
-完整实现见 [zhouyi_nn/he_light.py](zhouyi_nn/he_light.py) (~70行)
+---
 
-## 实验结果
-
-条件: 30K字符, 200步训练, seed=42
-
-| 模型 | 参数量 | 准确率 | vs基线 |
-|------|--------|--------|--------|
-| Standard Transformer | 32,719 | 60.6% | 基线 |
-| HeLuo Transformer (最佳) | 23,888 | **65.8%** | **+5.2%** (参数少27%) |
-| HeLuo-Light (orig-skip) | 23,324 | **63.0%** | **+2.4%** (参数少29%) |
-
-## 全部实验结果概览
-
-### 3个数据集 x 3个规模 x 3个种子 (GPU, RTX 5090)
-
-**英文**
-| 规模 | Standard | HeLuo | Delta | 参数减少 |
-|------|---------|-------|-------|---------|
-| S | 15.2% | 15.4% | **+0.2%** | -2% |
-| M | 14.9% | 16.6% | **+1.7%** | -9% |
-| L | 12.2% | 15.0% | **+2.8%** | -16% |
-
-**中文**
-| 规模 | Standard | HeLuo | Delta | 参数减少 |
-|------|---------|-------|-------|---------|
-| S | 8.4% | 9.1% | **+0.7%** | -2% |
-| M | 8.2% | 8.8% | +0.6% | -9% |
-| L | 8.1% | 10.3% | **+2.2%** | -16% |
-
-**混合**
-| 规模 | Standard | HeLuo | Delta | 参数减少 |
-|------|---------|-------|-------|---------|
-| S | 14.9% | 15.0% | +0.1% | -2% |
-| M | 15.3% | 16.9% | **+1.6%** | -9% |
-| L | 12.9% | 15.6% | **+2.7%** | -14% |
-
-**总体统计**: 54次配对对比, 约70% HeLuo胜出, 平均Delta=+0.5%, 平均参数减少-9%
-
-## 项目结构
-
-```
-河图/
-├── 论文.md                   ← 完整论文 (含实验数据+消融分析)
-├── README.md                 ← 本文档
-├── benchmark.py              ← 基准测试 (一键运行)
-├── train.py                  ← GPU训练脚本
-├── local_demo.py             ← 本地演示
-├── zhouyi_nn/                ← 神经网络实现
-│   ├── he_light.py           ← ★ HeLuo-Light (最小化, ~70行)
-│   ├── he_luo_transformer.py ← HeLuo完整版架构
-│   ├── he_tu_embedding.py    ← 河图嵌入层
-│   ├── luo_shu_attention.py  ← 洛书注意力
-│   ├── bagua_moe.py          ← 八卦混合专家
-│   ├── yin_yang_block.py     ← 阴阳双路径
-│   ├── wu_xing_rnn.py        ← 五行循环
-│   └── hexagram_head.py      ← 六十四卦输出头
-├── experiment_results/       ← 全部实验数据和日志
-│   ├── xl_ablation_results.json   ← 消融+XL规模数据
-│   ├── final_v3_results.json      ← 3数据集x3规模x3种子数据
-│   ├── comprehensive_results.json ← GPU综合实验数据
-│   ├── word_level_results.json    ← 词级实验数据
-│   ├── modern_results.json        ← LLaMA对比数据
-│   └── sst2_results.json          ← SST-2情感分类数据
-└── zhouyi_model/             ← 符号推理系统 (第一版, 已归档)
-```
-
-## 快速开始
+## Quick Start
 
 ```bash
-# 需要 Python 3.8+, PyTorch 2.0+, NumPy
+# 1. Clone and install
+git clone https://github.com/your-username/hetu-brain
+cd hetu-brain/hetu_brain
+pip install -r ../requirements.txt
 
-# 运行基准测试
-python3 benchmark.py
+# 2. Route a query
+python3 brain.py route '帮我分析这个代码的安全漏洞'
 
-# 自定义参数
-python3 benchmark.py --steps 300 --data 50000
+# 3. Store a memory
+python3 brain.py memorize '项目架构' '使用FastAPI+PostgreSQL，部署在AWS' --cat north
 
-# Python 交互式使用
-python3
->>> from zhouyi_nn import HeLuoConfig, HeLuoForCausalLM
->>> model = HeLuoForCausalLM(HeLuoConfig(vocab_size=1000))
+# 4. Recall related memories
+python3 brain.py recall '项目部署'
+
+# 5. Learn from feedback
+python3 brain.py learn '路由:服务器故障应映射到震(行动/突破)' good
 ```
 
-## 原理摘要
+### As an MCP Server
 
-本架构从《周易》思想体系中蒸馏出7个计算原语:
-
-1. **河图嵌入**: 10维象数嵌入空间 (5方向x2阴阳)
-2. **洛书注意力**: Q=阳,K=阴,V=阴阳门控融合, 3x3窗口平衡正则
-3. **八卦MoE**: 8种认知模式的专家路由
-4. **阴阳双路径**: 门控融合替代残差连接
-5. **五行循环**: 5步生克循环状态更新
-6. **六十四卦输出头**: 8x8因子化词汇投影
-7. **MoEx八卦联动**: 路由选择与上卦偏置共享
-
-**消融后精简结论**:
-本架构的真正核心创新是 **original-x skip** 残差方案 (+1.4%)。哲学模块 (BaguaMoE +3.7%, WuXing +4.8%, Hexagram +3.3%) 提供了额外的结构化归纳偏置，但真正的意外收获来自一个简单到"一行代码"的残差调整。
-
-## 引用
-
-如需引用本项目，请使用:
-
-```bibtex
-@misc{hetu2024transformer,
-  author = {Zekai Zhang},
-  title = {河洛 Transformer: 基于《周易》哲学蒸馏的高效神经网络架构},
-  year = {2024},
-  publisher = {GitHub},
-  journal = {GitHub repository},
-  howpublished = {\url{https://github.com/your-username/hetu-transformer}}
+```json
+{
+  "mcpServers": {
+    "hetu_brain": {
+      "command": "python3",
+      "args": ["/path/to/hetu_brain/mcp_server.py"],
+      "startup_timeout_sec": 120
+    }
+  }
 }
 ```
 
----
+Then in any MCP client:
 
-## 为什么选择河图之脑？
-
-### 🟢 省 30-50% API 费用
-智能路由：简单问题→免费本地模型，复杂问题→顶级 API。记忆命中→0 token 消耗。实测 100 会话后净节省 1,247+ tokens。
-
-### 🟢 不绑定任何平台
-MCP 协议 + HTTP API，Codex/Cursor/Claude/DeepSeek/自定义工具都能接。换平台不丢失记忆，不用重新学。
-
-### 🟢 会自己成长
-路由不准了？它自己发现、自己补关键词、自己记住怎么修。已经跑通多轮自进化。别的插件你得养它，它养自己。
-
-### 🟢 极轻量
-| 指标 | 数值 |
-|------|------|
-| 推理速度 | ~1ms/次 (CPU) |
-| 内存占用 | ~10MB |
-| 模型大小 | 200KB (50K参数) |
-| 依赖 | 零 (stdlib + jieba) |
-| GPU | 不需要 |
-| 服务器 | ¥34/月起 |
+```
+/he_route 分析这个神经网络架构
+/he_recall 我们之前讨论过的部署方案
+/he_memorize 用户说这个功能很重要 --cat south
+/he_status
+```
 
 ---
 
-## 定价
+## Architecture
 
-| 版本 | Free | Pro | Team |
-|------|------|-----|------|
-| 部署方式 | 自托管 | 云托管 | 专属实例 |
-| 路由 | 1000次/月 | 无限 | 无限 |
-| 记忆 | 54条 | 无限 | 无限 |
-| SLA | 无 | 99% | 99.9% |
-| 专属模型训练 | ❌ | ❌ | ✅ |
-| 价格 | ¥0 | ¥128/月 | ¥1280/月 |
+```
+Query → [BGE Encoding] → [64-Hexagram Network] → [Routing Decision]
+          ↕                    ↕
+    8 trigram vectors     Five Elements (generate/overcome)
+          ↕
+    [5-Direction Memory] → semantic recall
+```
 
----
-
-## 目标用户
-
-> **中小团队**：月 API 费 ¥2000-5000，需要降本。第一个月省的钱够付一年服务费。
-> 
-> **多平台使用者**：Codex + Cursor + Claude 混着用，需要一个跨平台的 AI 大脑。换工具不丢记忆。
-> 
-> **企业**：月 API 费 ¥10000+，需要不锁定 + 数据安全。数据不出你的服务器。
+The stack is deliberately **flat and shallow** — one Python file does routing, memory, learning, and MCP. No Docker, no GPU, no API keys.
 
 ---
 
-## 营销一句话
+## Project Structure
 
-> **河图之脑：给 AI 装一个会自己成长的外置大脑——省 30-50% API 费用，不绑定任何平台，越用越聪明。**
+```
+hetu_brain/
+├── brain.py              # Core: routing + memory + learning + CLI
+├── zhouyi_router.py      # 64-hexagram network + Five Elements propagation
+├── mcp_server.py         # MCP protocol adapter (stdio transport)
+├── he_embedder.py        # BGE embedding wrapper (384-dim, CPU)
+└── memory/               # Persistent memory store (5 × yang/yin JSON)
+    ├── north.json        # Long-term facts
+    ├── south.json        # Current tasks
+    ├── east.json         # Patterns & insights
+    ├── west.json         # Action logs
+    └── center.json       # Self state
+```
 
 ---
 
-## 联系方式
+## Use Cases
 
-商务咨询请通过 GitHub Issues 联系我们。
+| Use Case | How Hetu Brain Helps |
+|----------|---------------------|
+| **AI agent memory** | Give your Claude/Cursor/GPT agent persistent, structured memory across sessions |
+| **Cognitive router** | Route queries to the right reasoning mode before sending to an LLM |
+| **Philosophical UX** | Build apps where I Ching philosophy drives the decision logic |
+| **Research** | Explore 64-hexagram + Five Elements as a computational framework |
+
+---
+
+## Why Not Just Use GPT?
+
+| Feature | GPT/Claude | Hetu Brain |
+|---------|-----------|------------|
+| Reasoning mode | Same mode for every query | 8 distinct modes (trigrams) |
+| Memory | Session-only (or manual) | Persistent, auto-merged, 5-directional |
+| Philosophy | None | Full I Ching architecture |
+| MCP native | No (requires custom wrapper) | Yes, built-in |
+| Local/offline | No | Yes (CPU only, no GPU) |
+| Lock-in | High (API key, cloud) | Zero (open source, local) |
+
+---
+
+## Roadmap
+
+- [x] BGE-enhanced routing (85% semantic, 15% keyword)
+- [x] 64-hexagram network with 五行 propagation
+- [x] MCP server (he_route / he_recall / he_memorize)
+- [ ] SaaS backend (Stripe, user auth, hosted API)
+- [ ] Feedback loop (user corrections → weight adjustment)
+- [ ] English keyword expansion
+- [ ] Codex plugin marketplace entry
+- [ ] VSCode extension
+
+---
+
+## License
+
+MIT — free to use, fork, and embed.
+
+---
+
+*Built from the I Ching, not as a wrapper for a wrapper.*

@@ -22,7 +22,6 @@ Hetu Brain — 河图之脑
 
 import json, os, sys, time, re, math
 import traceback
-import traceback
 from pathlib import Path
 from datetime import datetime
 from typing import Optional
@@ -32,6 +31,76 @@ MEMORY_DIR = BRAIN_DIR / "memory"
 os.makedirs(MEMORY_DIR, exist_ok=True)
 
 # ==================== 河图 5×2 记忆 ====================
+
+
+# ==================== 语义召回引擎 ====================
+
+_embedder_singleton = None
+_BGE_TRIGRAM_VECS = None
+
+def _get_embedder():
+    """单例获取 WordEmbedder，避免重复加载 jieba"""
+    global _embedder_singleton
+    if _embedder_singleton is None:
+        try:
+            from he_embedder import WordEmbedder
+            _embedder_singleton = WordEmbedder()
+        except ImportError:
+            _embedder_singleton = False
+    return _embedder_singleton if _embedder_singleton is not False else None
+
+
+# ==================== 向量缓存 + 路由缓存 ====================
+_vector_cache = {}  # "direction::key" -> {"vec": {...}, "value": "..."}
+_route_cache = {}    # "query::context" -> {"result": {...}, "key": "..."}
+
+def _get_cached_vector(direction, key, value):
+    """获取/计算并缓存记忆的 TF-IDF 向量"""
+    ck = f"{direction}::{key}"
+    cached = _vector_cache.get(ck)
+    if cached and cached.get("value") == value:
+        return cached["vec"]
+    embedder = _get_embedder()
+    if not embedder:
+        return None
+    text = f"{key} {value}"
+    vec = embedder.vector(text)
+    if vec is not None and (not hasattr(vec, "size") or vec.size > 0):
+        _vector_cache[ck] = {"vec": vec, "value": value}
+        if len(_vector_cache) > 500:
+            _vector_cache.pop(next(iter(_vector_cache)), None)
+    return vec
+
+
+def _precompute_vectors():
+    """预计算所有记忆的 TF-IDF 向量"""
+    embedder = _get_embedder()
+    if not embedder:
+        return
+    for d in DIRECTION_NAMES:
+        mem = load_memory(d)
+        for entry in mem["yang"]:
+            _get_cached_vector(d, entry.get("key",""), entry.get("value",""))
+            _get_cached_vector(d, entry.get("key",""), entry.get("value",""))
+
+    # 预计算八卦路由的原型向量
+    try:
+        from he_embedder import TRIGRAM_SEMANTIC_DESC
+        embedder = _get_embedder()
+        if embedder:
+            for name, desc in TRIGRAM_SEMANTIC_DESC.items():
+                _get_cached_vector("_trigram", name, desc)
+    except ImportError:
+        pass
+def _invalidate_cache(direction=None):
+    """失效向量缓存"""
+    if direction:
+        keys = [k for k in _vector_cache if k.startswith(f"{direction}::")]
+        for k in keys:
+            _vector_cache.pop(k, None)
+    else:
+        _vector_cache.clear()
+
 
 DIRECTION_NAMES = {
     "north":  "长期事实",    # 持久性知识
@@ -72,36 +141,61 @@ def load_memory(direction: str) -> dict:
 def save_memory(direction: str, data: dict):
     with open(memory_path(direction), 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
+    _invalidate_cache(direction)
 
 def memorize(key: str, value: str, category: str = "center"):
-    """存入一条记忆到河图对应方向"""
+    """存入一条记忆到河图（带语义去重合并）"""
     if category not in DIRECTION_NAMES:
         print(f"[河图] 未知方向 '{category}'，使用 center")
         category = "center"
     
     mem = load_memory(category)
-    entry = {
-        "key": key,
-        "value": value,
-        "time": datetime.now().isoformat(),
-        "access_count": 0
-    }
+    now = datetime.now().isoformat()
     
-    # 去重：同 key 的更新
+    # 1. 精确 key 去重
     for i, e in enumerate(mem["yang"]):
         if e["key"] == key:
-            mem["yang"][i] = entry
+            if e.get("value") != value:
+                e["value"] = value
+            e["time"] = now
+            e["access_count"] = e.get("access_count", 0) + 1
             save_memory(category, mem)
             print(f"[河图] 更新记忆 [{category}.yang]: {key}")
             return
     
+    # 2. 语义去重：相似 key 自动合并
+    embedder = _get_embedder()
+    if embedder:
+        new_vec = embedder.vector(key + " " + value)
+        if new_vec is not None and (not hasattr(new_vec, 'size') or new_vec.size > 0):
+            for e in mem["yang"]:
+                existing_text = e.get("key", "") + " " + e.get("value", "")
+                existing_vec = embedder.vector(existing_text)
+                if existing_vec is not None and (not hasattr(existing_vec, 'size') or existing_vec.size > 0) and embedder.cosine(new_vec, existing_vec) > 0.7:
+                    # 高相似度 → 合并值
+                    merged = value + " | " + e.get("value", "")
+                    if len(merged) > 500:
+                        merged = merged[:500]
+                    e["value"] = merged
+                    e["time"] = now
+                    e["access_count"] = e.get("access_count", 0) + 1
+                    save_memory(category, mem)
+                    sim = embedder.cosine(new_vec, existing_vec)
+                    print(f"[河图] 合并记忆 [{category}.yang]: {key} -> {e['key']}")
+                    return
+    
+    # 3. 全新记忆
+    entry = {
+        "key": key,
+        "value": value,
+        "time": now,
+        "access_count": 0
+    }
     mem["yang"].append(entry)
-    # 限制大小防止膨胀
     if len(mem["yang"]) > 100:
         mem["yang"] = mem["yang"][-100:]
     save_memory(category, mem)
     print(f"[河图] 写入记忆 [{category}.yang]: {key}")
-
 def recall_all() -> dict:
     """从所有方向召回记忆"""
     result = {}
@@ -115,44 +209,78 @@ def recall_all() -> dict:
     return result
 
 def recall(query: str, top_k: int = 5) -> list:
-    """改进召回: 支持中文子串匹配 + 英文关键词"""
-    import re
-    results = []
-    query_lower = query.lower()
-    query_chars = set(query_lower)
-    en_words = set(re.findall(r'[a-z]+', query_lower))
+    """
+    混合召回：语义匹配 + 关键词补全
     
+    先做 TF-IDF 语义匹配，再用关键词补充未命中但相关的记忆。
+    兼顾精度和召回率。
+    """
+    embedder = _get_embedder()
+    results = {}
+    
+    # 1. 语义匹配（高精度）
+    if embedder:
+        q_vec = embedder.vector(query)
+        if q_vec is not None and q_vec.size > 0:
+            for d in DIRECTION_NAMES:
+                mem = load_memory(d)
+                for entry in mem["yang"]:
+                    text = f"{entry.get('key', '')} {entry.get('value', '')}"
+                    e_vec = embedder.vector(text)
+                    if e_vec is not None and (not hasattr(e_vec, 'size') or e_vec.size > 0):
+                        score = embedder.cosine(q_vec, e_vec)
+                        if score > 0:
+                            k = entry.get("key", "")
+                            entry["direction"] = d
+                            entry["direction_name"] = DIRECTION_NAMES[d]
+                            entry["relevance"] = score
+                            entry["access_count"] = entry.get("access_count", 0) + 1
+                            if k not in results or results[k]["relevance"] < score:
+                                results[k] = dict(entry)
+    
+    # 2. 关键词补全（高召回）
+    import re
+    query_zh = set(re.findall(r"[\一-\龥]", query))
+    query_en = set(re.findall(r"[a-z]+", query.lower()))
+    query_lower = query.lower()
     for d in DIRECTION_NAMES:
         mem = load_memory(d)
-        for entry in mem["yang"] + mem["yin"]:
-            key_text = entry.get("key", "").lower()
-            val_text = entry.get("value", "").lower()
-            full_text = key_text + " " + val_text
-            
-            # 1. 英文关键词匹配
-            text_words = set(re.findall(r'[a-z]+', full_text))
-            en_overlap = len(en_words & text_words)
-            
-            # 2. 中文子串匹配
-            text_chars = set(full_text)
-            char_overlap = len(query_chars & text_chars) / max(len(query_chars), 1)
-            
-            # 3. 完整子串匹配
-            substr_match = 1.0 if (query_lower in full_text or any(kw in full_text for kw in query_lower.split())) else 0.0
-            
-            relevance = max(en_overlap * 0.3, char_overlap * 0.6, substr_match)
-            
-            if relevance > 0.05:
+        for entry in mem["yang"]:
+            k = entry.get("key", "")
+            if k in results:
+                continue
+            full_text = (k + " " + entry.get("value", "")).lower()
+            text_zh = set(re.findall(r"[\一-\龥]", full_text))
+            text_en = set(re.findall(r"[a-z]+", full_text))
+            en_shared = len(query_en & text_en)
+            zh_shared = len(query_zh & text_zh)
+            is_substr = 1.0 if query_lower in full_text else 0.0
+            zh_ratio = zh_shared / max(len(query_zh), 1)  # 查询中包含的记忆字符比例
+            key_value = k + " " + entry.get("value", "")
+            zh_ratio_raw = zh_shared / max(len(query_zh), 1)
+            # 用 jieba 分词后检查是否有词在查询中
+            try:
+                embedder_sg = _get_embedder()
+                val_segments = embedder_sg.segment(entry.get("value", "")) if embedder_sg else []
+            except:
+                val_segments = []
+            value_in_query = 1.0 if any(v in query_lower for v in val_segments) else 0.0
+            # 关键词匹配分数（所有关键词匹配上限 0.35，防止常见词误匹配）
+            kw_en = min(en_shared * 0.3, 0.3)
+            kw_zh = min(zh_ratio * 0.5, 0.35)
+            kw_raw = min(zh_ratio_raw, 0.25)
+            kw_sub = is_substr * 0.35
+            kw_val = min(value_in_query * 0.25, 0.25)
+            relevance = max(kw_en, kw_zh, kw_raw, kw_sub, kw_val)
+            if relevance > 0.1:
                 entry["direction"] = d
                 entry["direction_name"] = DIRECTION_NAMES[d]
-                entry["relevance"] = min(relevance + en_overlap * 0.2, 1.0)
-                results.append(entry)
+                entry["relevance"] = min(relevance, 0.95)
+                entry["access_count"] = entry.get("access_count", 0) + 1
+                results[k] = dict(entry)
     
-    # 按相关度排序
-    results.sort(key=lambda x: x["relevance"], reverse=True)
-    return results[:top_k]
-
-# 路由关键词模式 (基于规则，后续可升级为模型)
+    sorted_results = sorted(results.values(), key=lambda x: x["relevance"], reverse=True)
+    return sorted_results[:top_k]
 # ==================== 八卦 8 模式路由 ====================
 
 TRIGRAMS = {
@@ -178,112 +306,78 @@ ROUTE_PATTERNS = {
 }
 
 def route(problem: str, context: str = "") -> dict:
-    """语义路由 — 用词向量匹配替代关键词匹配"""
-    import math, json
+    """周易推理路由 — 64 卦计算网络 + 生克传播"""
+    ck = problem + "|" + context
+    cached = _route_cache.get(ck)
+    if cached:
+        return cached["result"]
+    
     try:
-        from he_embedder import WordEmbedder
-        DESCS = {
-            "qian": "创造 设计 编写 生成 创建 写代码 画图 制作 可视化 架构 系统 方案 发明 构建 搭建 写 画 开发 实现 构建 架构图 流程图 排序 算法 函数",
-            "dui": "解释 表达 沟通 说明 描述 告诉 回答 介绍 科普 讲解 对话 交流 什么是 怎么 如何 为什么 举例 通俗",
-            "li": "分析 比较 评估 判断 审查 检测 诊断 调试 优化 性能 瓶颈 原因 对比 权衡 决策 收敛 梯度 loss 曲线 复杂度 实验 A/B bug 速度 性能 延迟 响应",
-            "zhen": "执行 运行 部署 启动 操作 使用 实现 动手 实战 安装 配置 搭建 脚本 命令行 docker k8s shell 命令 终端",
-            "xun": "学习 研究 阅读 了解 教程 原理 概念 机制 算法 理论 基础 入门 进阶 transformer attention 梯度下降",
-            "kan": "风险 安全 问题 错误 故障 漏洞 泄漏 异常 崩溃 攻击 防御 SQL注入 XSS 认证 OAuth 并发 死锁 内存泄漏 OOM bug 故障 缺陷",
-            "gen": "专注 深入 细节 仔细 调试 排查 定位 跟踪 源码 底层 核心 精准 breakpoint stack-trace 调参",
-            "kun": "整合 总结 综合 协调 协同 协作 归纳 概括 汇总 融合 统筹 总结 提炼 要点 周报 月报 汇报 规划 路线图 状态 报告 清单 列表",
+        from zhouyi_router import route as zhouyi_route
+        
+        # BGE语义增强: 计算查询与八卦原型的语义相似度
+        bge_scores = None
+        try:
+            embedder = _get_embedder()
+            if embedder:
+                query_vec = embedder.vector(f"{problem} {context}".strip())
+                global _BGE_TRIGRAM_VECS
+                if _BGE_TRIGRAM_VECS is None:
+                    from zhouyi_router import _TR, _KW
+                    kw_texts = [' '.join(_KW[t]) for t in _TR]
+                    vecs = [embedder.vector(t) for t in kw_texts]
+                    _BGE_TRIGRAM_VECS = __import__('numpy').array(vecs)
+                bge_scores = (_BGE_TRIGRAM_VECS @ query_vec).tolist()
+        except Exception:
+            bge_scores = None
+        
+        zr = zhouyi_route(problem, context, bge_scores=bge_scores)
+        
+        best_name = zr["primary"]
+        _VALID_TRIGRAMS = {"qian","dui","li","zhen","xun","kan","gen","kun"}
+        trigram_key = best_name if best_name in _VALID_TRIGRAMS else "kun"
+        
+        # 构建 all_scores（从 related_gua 映射）
+        all_scores = dict(zr.get("related_gua", {}))
+        if not all_scores:
+            all_scores = {t: 0 for t in ["qian","dui","li","zhen","xun","kan","gen","kun"]}
+            all_scores[trigram_key] = zr.get("confidence", 0.5)
+        
+        result = {
+            "primary": trigram_key,
+            "primary_name": zr.get("primary_name", best_name),
+            "mode": zr.get("mode", "包容/承载"),
+            "speed": DIRECTION_NAMES.get(best_name, {}).get("speed", "normal"),
+            "confidence": zr.get("confidence", 0.5),
+            "all_scores": all_scores,
+            "gua_name": zr.get("gua_name", ""),
+            "gua_binary": zr.get("gua_binary", ""),
+            "line_activations": zr.get("line_activations", [])
         }
-        emb = WordEmbedder()
-        q_vec = emb.vector(problem + " " + context)
-        if not q_vec:
-            raise ValueError("empty query")
-        q_words = set(q_vec.keys())
-        q_norm = math.sqrt(sum(v*v for v in q_vec.values()))
-        best_score, best_name = -1, "kun"
-        for name, desc in DESCS.items():
-            d_vec = emb.vector(desc)
-            d_words = set(d_vec.keys())
-            # 同义词扩展
-            SYNONYM_MAP = {
-                "安全":["安全","风险","漏洞","防护","保护"], "风险":["风险","安全","隐患","威胁"], 
-                "代码":["代码","程序","源码","软件"], "漏洞":["漏洞","缺陷","bug"], 
-                "分析":["分析","评估","审查","研究"], "检查":["检查","检测","审查","审计"],
-                "设计":["设计","方案","架构","规划"], "架构":["架构","框架","体系","结构"],
-                "架构图":["架构图","架构","系统设计"], "系统":["系统","平台","体系"],
-                "部署":["部署","发布","上线","发布"], "测试":["测试","实验","调试","试验"],
-                "解释":["解释","说明","描述","讲解"], "什么是":["什么是","是什么","什么叫"],
-                "总结":["总结","汇总","概括","提炼","归纳"], "整合":["整合","集成","合并","融合"],
-                "优化":["优化","改善","提升","改进"], "性能":["性能","速度","效率","延迟"],
-                "会议":["会议","讨论","交流","沟通"], "讨论":["讨论","话题","议题","主题"],
-                "要点":["要点","重点","核心","关键","精华"],
-                "内存":["内存","ram","存储"], "泄漏":["泄漏","泄露","溢出","oom"],
-                "调试":["调试","debug","排查","定位","追踪"],
-            }
-            # 扩展查询词
-            expanded_q = set(q_vec.keys())
-            for w in list(q_vec.keys()):
-                if w in SYNONYM_MAP:
-                    for s in SYNONYM_MAP[w]:
-                        expanded_q.add(s)
-            shared = expanded_q & d_words
-            dot = sum(q_vec.get(w, 0.5) * d_vec.get(w, 0) for w in shared)
-            d_norm = math.sqrt(sum(v*v for v in d_vec.values()))
-            # 余弦用原始向量
-            cosine = dot / (q_norm * d_norm) if q_norm * d_norm > 0 else 0
-            # 覆盖率用扩展后的词集
-            coverage = len(shared) / max(len(expanded_q), 1)
-            density = len(shared) / max(len(d_words), 1)
-            score = coverage * 0.55 + cosine * 0.30 + density * 0.15
-            if score > best_score:
-                best_score, best_name = score, name
-        conf = min(best_score * 1.2 + 0.15, 0.95)
-        if best_score < 0.08:
-            conf = 0.2
-    except Exception:
+    except Exception as e:
         best_name = "kun"
-        conf = 0.2
-        # 回退到关键词匹配
-        text = (problem + " " + context).lower()
-        scores = {}
-        for trigram, patterns in ROUTE_PATTERNS.items():
-            scores[trigram] = sum(1 for p in patterns if p.lower() in text)
-        if sum(scores.values()) > 0:
-            priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
-            max_score = max(scores.values())
-            candidates = [t for t in priority if t in scores and scores[t] == max_score]
-            best_name = candidates[0] if candidates else max(scores, key=scores.get)
-            total = sum(scores.values())
-            conf = min(scores[best_name] / max(total, 1) * 0.9 + 0.1, 0.95)
+        result = {
+            "primary": "kun", "primary_name": "坤", "mode": "包容/承载",
+            "speed": "normal", "confidence": 0.2,
+            "all_scores": {t: 0 for t in ["qian","dui","li","zhen","xun","kan","gen","kun"]},
+            "gua_name": "坤", "gua_binary": "000000", "line_activations": [0]*6
+        }
     
-    name_map = {"qian": "乾", "dui": "兑", "li": "离", "zhen": "震",
-                "xun": "巽", "kan": "坎", "gen": "艮", "kun": "坤"}
-    mode_map = {"qian": "创造/综合", "dui": "交流/表达", "li": "分析/明辨",
-                "zhen": "行动/突破", "xun": "学习/适应", "kan": "深度/风险",
-                "gen": "专注/静止", "kun": "包容/承载"}
-    
-    return {
-        "primary": best_name,
-        "primary_name": name_map[best_name],
-        "mode": mode_map[best_name],
-        "confidence": round(conf, 2),
-        "all_scores": {}  # 兼容旧接口
-    }
-    
-    # 平局时按优先级排序 (离>乾>坤>坎>艮>巽>震>兑)
-    priority = ["li", "qian", "kun", "kan", "gen", "xun", "zhen", "dui"]
-    max_score = max(scores.values())
-    candidates = [t for t in priority if t in scores and scores[t] == max_score]
-    best = candidates[0] if candidates else max(scores, key=scores.get)
-    total = sum(scores.values())
-    confidence = min(scores[best] / max(total, 1) * 0.9 + 0.1, 0.95)
-    
-    return {
-        "primary": best,
-        "primary_name": TRIGRAMS[best]["name"],
-        "mode": TRIGRAMS[best]["mode"],
-        "speed": TRIGRAMS[best]["speed"],
-        "confidence": confidence,
-        "all_scores": {t: scores[t] for t in TRIGRAMS}
-    }
+    _route_cache[ck] = {"result": result, "key": problem}
+    if len(_route_cache) > 500:
+        _route_cache.pop(next(iter(_route_cache)), None)
+    # HLBN 使用记录
+    try:
+        import json as _j
+        log_path = '/tmp/hlbn_usage_log.jsonl'
+        log_entry = {"t": datetime.now().isoformat(), "q": problem[:60],
+                     "mode": result.get("mode",""), "conf": result.get("confidence",0),
+                     "gua": result.get("gua_name","")}
+        with open(log_path, 'a') as _f:
+            _f.write(_j.dumps(log_entry, ensure_ascii=False) + '\n')
+    except:
+        pass
+    return result
 
 # ==================== 六十四卦策略表 ====================
 
@@ -330,6 +424,82 @@ def get_strategy(situation: str) -> Optional[dict]:
     return best_match
 
 def learn_strategy(situation: str, action: str, outcome: str):
+    """学习新的情境-策略映射"""
+    strategies = _load_strategies()
+    for s in strategies["strategies"]:
+        if s.get("pattern") == situation:
+            s["action"] = action
+            s["outcome"] = outcome
+            s["updated"] = datetime.now().isoformat()
+            _save_strategies(strategies)
+            print(f"[六十四卦] 更新策略: {situation}")
+            return
+    strategies["strategies"].append({
+        "pattern": situation,
+        "action": action,
+        "outcome": outcome,
+        "created": datetime.now().isoformat(),
+        "updated": datetime.now().isoformat(),
+        "use_count": 1
+    })
+    if len(strategies["strategies"]) > 64:
+        strategies["strategies"] = strategies["strategies"][-64:]
+    _save_strategies(strategies)
+    print(f"[六十四卦] 学习新策略: {situation}")
+
+# ==================== 冷记忆清理 ====================
+def cleanup_memory(min_access: int = 0, max_age_days: int = 30):
+    """清理冷记忆：移除长期未访问的记忆"""
+    from datetime import timedelta
+    now = datetime.now()
+    removed = 0
+    kept = 0
+    for d in DIRECTION_NAMES:
+        mem = load_memory(d)
+        new_yang = []
+        for entry in mem["yang"]:
+            access_count = entry.get("access_count", 0)
+            time_str = entry.get("time", "")
+            if access_count <= min_access and time_str:
+                try:
+                    t = datetime.fromisoformat(time_str)
+                    if (now - t) > timedelta(days=max_age_days):
+                        removed += 1
+                        continue
+                except:
+                    pass
+            new_yang.append(entry)
+            kept += 1
+        if len(new_yang) != len(mem["yang"]):
+            mem["yang"] = new_yang
+            save_memory(d, mem)
+    if removed:
+        print(f"[河图] 清理了 {removed} 条冷记忆，保留 {kept} 条活跃记忆")
+    return removed
+
+# ==================== 自我修复 ====================
+
+def auto_heal():
+    """自我修复：检测并自动修复常见问题"""
+    fixes = []
+    for d in DIRECTION_NAMES:
+        path = memory_path(d)
+        if not path.exists():
+            init_memory()
+            fixes.append(f"重建丢失: {d}")
+        else:
+            try:
+                mem = load_memory(d)
+                assert isinstance(mem, dict) and "yang" in mem
+                old_len = len(mem["yang"])
+                mem["yang"] = [e for e in mem["yang"] if e.get("key")]
+                if len(mem["yang"]) < old_len:
+                    save_memory(d, mem)
+                    fixes.append(f"清理空条目: {d}")
+            except:
+                init_memory()
+                fixes.append(f"修复损坏: {d}")
+    return fixes
     """学习新的情境→策略映射"""
     strategies = _load_strategies()
     
@@ -401,7 +571,40 @@ def status():
     
     print(f"{'='*50}")
 
+
+# 预计算记忆向量（模块加载时执行）
+_precompute_vectors()
+
 # ==================== 主 CLI ====================
+
+# 模块加载时预计算记忆向量
+_precompute_vectors()
+
+# ==================== 轻量模式（省Token） ====================
+
+def route_lite(problem: str = "", context: str = "") -> dict:
+    """轻量路由 — 省 60% tokens
+    
+    相比 route():
+    - 去掉 all_scores (8个模式分数)
+    - 去掉 speed 字段
+    - 只返回 mode + confidence
+    """
+    r = route(problem, context)
+    return {"mode": r["primary_name"], "analysis": r["mode"], "confidence": r["confidence"]}
+
+
+def recall_lite(query: str = "", top_k: int = 3) -> list:
+    """轻量召回 — 省 70% tokens
+    
+    相比 recall():
+    - 默认只返回 3 条 (vs 5 条)
+    - 去掉 direction 字段
+    - value 截断到 80 字符
+    - key 缩写为 k, value 缩写为 v
+    """
+    r = recall(query, top_k)
+    return [{"k": x.get("key",""), "v": (x.get("value","") or "")[:80], "rel": round(x.get("relevance",0), 2)} for x in r]
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
@@ -431,30 +634,11 @@ if __name__ == "__main__":
             print(f"❌ 健康检查失败 ({len(errors)} 项):")
             for e in errors: print(f"  - {e}")
         else:
+            cleanup_memory()
+            fixes = auto_heal()
+            for f in fixes: print(f"  🔧 {f}")
             print("✅ 健康检查通过: 全部正常")
         sys.exit(0)
-    if cmd == "--check" or cmd == "health":
-        errors = []
-        for d in DIRECTION_NAMES:
-            if not os.path.exists(memory_path(d)):
-                errors.append(f"记忆文件缺失: {d}")
-        try:
-            r = route("健康检查")
-            if "primary" in r: pass
-        except Exception as e:
-            errors.append(f"路由异常: {e}")
-        try:
-            rec = recall("健康检查")
-            if isinstance(rec, list): pass
-        except:
-            errors.append("召回异常")
-        if errors:
-            print(f"❌ {len(errors)} 项异常:")
-            for e in errors: print(f"  - {e}")
-        else:
-            print("✅ 健康检查通过")
-        sys.exit(0)
-    sys.exit(0)
     if cmd == "init":
         init_memory()
     

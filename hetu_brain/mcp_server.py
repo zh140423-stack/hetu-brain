@@ -21,16 +21,13 @@ import json, sys, os, time, uuid, contextlib
 from datetime import datetime
 from typing import Any
 
-# 引入核心大脑模块
-BRAIN_DIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, BRAIN_DIR)
-# 引入核心大脑模块
 # 注: 用 contextlib 抑制 jieba 的 stdout 输出（会干扰 MCP 协议）
 BRAIN_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BRAIN_DIR)
 with contextlib.redirect_stdout(open(os.devnull, "w")):
     from brain import (
         route as brain_route,
+        route_lite, recall_lite,
         recall as brain_recall,
         memorize as brain_memorize,
         status as brain_status,
@@ -38,6 +35,14 @@ with contextlib.redirect_stdout(open(os.devnull, "w")):
         load_memory, save_memory,
         _load_strategies, _save_strategies,
     )
+try:
+    from he_embedder import AutoLearner
+    _auto_learner = AutoLearner()
+    _auto_learn_count = 0
+except ImportError:
+    _auto_learner = None
+    _auto_learn_count = 0
+
 
 # ==================== Usage Tracking ====================
 
@@ -123,6 +128,27 @@ def _tracking_report() -> dict:
     
     return report
 
+def _trigger_autolearn(query: str, confidence: float, selected: str):
+    """触发自动学习：当置信度低时记录观察"""
+    global _auto_learn_count
+    if _auto_learner is None or confidence is None:
+        return
+    if confidence < 0.5:
+        _auto_learner.observe(query, confidence, selected)
+        _auto_learn_count += 1
+        # 每 10 次低置信度观察运行一次自动学习
+        if _auto_learn_count >= 10:
+            suggestions = _auto_learner.learn()
+            if suggestions:
+                import json
+                dbg_path = os.path.join(BRAIN_DIR, "memory", "_autolearn_log.json")
+                with open(dbg_path, "a") as f:
+                    json.dump({"time": __import__("datetime").datetime.now().isoformat(),
+                              "suggestions": suggestions}, f, ensure_ascii=False)
+                    f.write("\n")
+            _auto_learn_count = 0
+
+
 # ==================== MCP Protocol (Manual stdio impl) ====================
 
 def _write_msg(msg):
@@ -133,6 +159,8 @@ def _write_msg(msg):
     sys.stdout.flush()
 
 def _read_msg():
+    """读取 MCP 消息（带调试日志）"""
+    """读取 MCP 消息"""
     """Read a JSON-RPC message from stdio (MCP format)"""
     try:
         content_length = 0
@@ -224,6 +252,13 @@ def _handle_tools_call(name: str, args: dict) -> dict:
     if name == "he_recall":
         query = args.get("query", "")
         top_k = args.get("top_k", 5)
+
+    if name == "he_recall_lite":
+        query = args.get("query", "")
+        top_k = args.get("top_k", 3)
+        results = recall_lite(query, top_k=top_k)
+        _record_call("recall", query, results, {"hit": len(results) > 0})
+        return {"content": [{"type": "text", "text": json.dumps(results, ensure_ascii=False)}]}
         results = brain_recall(query, top_k=top_k)
         output = [{
             "direction": r.get("direction_name"),
@@ -232,6 +267,7 @@ def _handle_tools_call(name: str, args: dict) -> dict:
             "relevance": round(r.get("relevance", 0), 2)
         } for r in results]
         _record_call("recall", query, output, {"hit": len(results) > 0, "hits": len(results)})
+        _trigger_autolearn(query, None, "recall")
         return {"content": [{"type": "text", "text": json.dumps(output, ensure_ascii=False)}]}
     
     elif name == "he_memorize":
@@ -242,6 +278,12 @@ def _handle_tools_call(name: str, args: dict) -> dict:
         _record_call("memorize", key, {"key": key, "cat": category}, {})
         return {"content": [{"type": "text", "text": f"✓ 已记忆 [{category}]: {key}"}]}
     
+    elif name == "he_route_lite":
+        problem = args.get("problem", "")
+        context = args.get("context", "")
+        result = route_lite(problem, context)
+        _record_call("route", problem, result, {})
+        return {"content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False)}]}
     elif name == "he_route":
         problem = args.get("problem", "")
         context = args.get("context", "")
@@ -253,6 +295,7 @@ def _handle_tools_call(name: str, args: dict) -> dict:
             "scores": result["all_scores"]
         }
         _record_call("route", problem, output, {})
+        _trigger_autolearn(problem, float(result.get("confidence", 0.5)), result.get("primary", "?"))
         return {"content": [{"type": "text", "text": json.dumps(output, ensure_ascii=False)}]}
     
     elif name == "he_status":
@@ -282,6 +325,10 @@ def _handle_tools_call(name: str, args: dict) -> dict:
 
 def serve():
     """运行 MCP stdio 服务 - 遵循 MCP 协议顺序"""
+    from datetime import datetime as _dt
+    _debug = open("/tmp/mcp_debug.log", "a")
+    _debug.write("[%s] Server starting\n" % str(_dt.now()))
+    _debug.flush()
     while True:
         msg = _read_msg()
         if msg is None:
@@ -302,7 +349,7 @@ def serve():
             })
         
         elif method == "notifications/initialized":
-            continue  # ready
+            continue
         
         elif method == "tools/list":
             _write_msg({
@@ -331,7 +378,6 @@ def serve():
         
         elif method == "shutdown":
             break
-
 # ==================== Test Mode ====================
 
 def test():
